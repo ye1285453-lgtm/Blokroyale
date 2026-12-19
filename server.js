@@ -21,7 +21,7 @@ function serializeRoom(room) {
   return {
     code: room.code,
     phase: room.phase,
-    players: Array.from(room.players.values()).map(p => ({
+    players: Array.from(room.players.values()).map((p) => ({
       id: p.id,
       name: p.name,
       ready: !!p.ready
@@ -52,6 +52,7 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Bulunamadı');
 });
@@ -90,10 +91,12 @@ wss.on('connection', (ws) => {
         .toUpperCase()
         .replace(/[^A-Z0-9-]/g, '')
         .slice(0, 12);
-      const name = String(data.name || 'Oyuncu').trim().slice(0, 16) || 'Oyuncu';
+      const name = String(data.name || 'Asker').trim().slice(0, 16) || 'Asker';
 
       if (!code) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Lütfen geçerli bir oda kodu gir.' }));
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Lütfen geçerli bir oda kodu gir.' }));
+        }
         return;
       }
 
@@ -112,17 +115,28 @@ wss.on('connection', (ws) => {
       currentRoom = room;
 
       const existingPeers = Array.from(room.players.values())
-        .filter(p => p.id !== id)
-        .map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, yaw: p.yaw }));
+        .filter((p) => p.id !== id)
+        .map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, yaw: p.yaw }));
 
-      ws.send(JSON.stringify({
-        type: 'joined',
-        id,
-        room: serializeRoom(room),
-        peers: existingPeers
-      }));
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: 'joined',
+          id,
+          room: serializeRoom(room),
+          peers: existingPeers
+        }));
+      }
+
       sendToRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
-      sendToRoom(room, { type: 'peer_join', id, name, x: playerObj.x, y: playerObj.y, z: playerObj.z, yaw: 0 }, id);
+      sendToRoom(room, {
+        type: 'peer_join',
+        id,
+        name,
+        x: playerObj.x,
+        y: playerObj.y,
+        z: playerObj.z,
+        yaw: 0
+      }, id);
       return;
     }
 
@@ -156,10 +170,11 @@ wss.on('connection', (ws) => {
         yaw: me.yaw
       }, id);
     } else if (data.type === 'hit') {
+      const attacker = currentRoom.players.get(id);
       sendToRoom(currentRoom, {
         type: 'hit',
         fromId: id,
-        fromName: (currentRoom.players.get(id) || {}).name || 'Oyuncu',
+        fromName: (attacker && attacker.name) || 'Oyuncu',
         targetId: data.targetId,
         dmg: Number(data.dmg) || 15
       }, id);
@@ -181,5 +196,5 @@ wss.on('connection', (ws) => {
 });
 
 server.listen(PORT, () => {
-  console.log('BLOKROYALE LOBİ SUNUCUSU ÇALIŞIYOR - PORT:', PORT);
+  console.log('BLOKROYALE SUNUCUSU ÇALIŞIYOR - PORT:', PORT);
 });
