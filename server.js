@@ -12,6 +12,7 @@ function getRoom(code) {
       code,
       phase: 'lobby', // 'lobby' | 'playing'
       mode: 'br',
+      hostId: null,
       players: new Map()
     });
   }
@@ -23,6 +24,7 @@ function serializeRoom(room) {
     code: room.code,
     phase: room.phase,
     mode: room.mode,
+    hostId: room.hostId,
     players: Array.from(room.players.values()).map((p) => ({
       id: p.id,
       name: p.name,
@@ -41,17 +43,24 @@ function sendToRoom(room, payload, excludeId = null) {
   }
 }
 
-function checkLastSurvivorWin(room, killerId = null) {
+function ensureHost(room) {
+  if (!room.hostId || !room.players.has(room.hostId)) {
+    const first = room.players.values().next().value;
+    room.hostId = first ? first.id : null;
+  }
+}
+
+function checkLastSurvivorWin(room) {
   if (room.phase !== 'playing') return;
   const alivePlayers = Array.from(room.players.values()).filter((p) => p.alive !== false);
-  if (room.players.size >= 2 && alivePlayers.length === 1) {
-    const winner = alivePlayers[0];
+  if (room.players.size >= 2 && alivePlayers.length <= 1) {
+    const winner = alivePlayers[0] || null;
     room.phase = 'lobby';
     for (const p of room.players.values()) {
       p.ready = false;
       p.alive = true;
     }
-    if (winner.ws.readyState === WebSocket.OPEN) {
+    if (winner && winner.ws.readyState === WebSocket.OPEN) {
       winner.ws.send(JSON.stringify({
         type: 'match_win',
         room: serializeRoom(room),
@@ -62,17 +71,7 @@ function checkLastSurvivorWin(room, killerId = null) {
     sendToRoom(room, {
       type: 'lobby_update',
       room: serializeRoom(room)
-    }, winner.id);
-  } else if (alivePlayers.length === 0) {
-    room.phase = 'lobby';
-    for (const p of room.players.values()) {
-      p.ready = false;
-      p.alive = true;
-    }
-    sendToRoom(room, {
-      type: 'lobby_update',
-      room: serializeRoom(room)
-    });
+    }, winner ? winner.id : null);
   }
 }
 
@@ -90,7 +89,6 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Bulunamadı');
 });
@@ -101,17 +99,21 @@ wss.on('connection', (ws) => {
   const id = Math.random().toString(36).slice(2, 9);
   let currentRoom = null;
 
-  function leaveCurrentRoom() {
+  function leaveCurrentRoom(kicked = false) {
     if (!currentRoom) return;
     const room = currentRoom;
     currentRoom = null;
     room.players.delete(id);
+    ensureHost(room);
     sendToRoom(room, { type: 'peer_leave', id });
     if (room.players.size === 0) {
       rooms.delete(room.code);
     } else {
       sendToRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
-      checkLastSurvivorWin(room, null);
+      checkLastSurvivorWin(room);
+    }
+    if (kicked && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'kicked_from_lobby' }));
     }
   }
 
@@ -124,7 +126,7 @@ wss.on('connection', (ws) => {
     }
 
     if (data.type === 'join_lobby') {
-      leaveCurrentRoom();
+      leaveCurrentRoom(false);
       const code = String(data.room || '')
         .trim()
         .toUpperCase()
@@ -151,17 +153,18 @@ wss.on('connection', (ws) => {
         ready: false,
         alive: true,
         ws,
-        x: 56 + idx * 2.4,
+        x: 56 + idx * 2.5,
         y: 6,
         z: 56,
         yaw: 0,
-        w: 0
+        w: 2
       };
       room.players.set(id, playerObj);
+      ensureHost(room);
       currentRoom = room;
 
       const existingPeers = Array.from(room.players.values())
-        .filter((p) => p.id !== id)
+        .filter((p) => p.id !== id && p.alive !== false)
         .map((p) => ({
           id: p.id,
           name: p.name,
@@ -169,8 +172,7 @@ wss.on('connection', (ws) => {
           y: p.y,
           z: p.z,
           yaw: p.yaw,
-          w: p.w || 0,
-          alive: p.alive !== false
+          w: p.w || 2
         }));
 
       if (ws.readyState === WebSocket.OPEN) {
@@ -191,8 +193,7 @@ wss.on('connection', (ws) => {
         y: playerObj.y,
         z: playerObj.z,
         yaw: 0,
-        w: 0,
-        alive: true
+        w: playerObj.w
       }, id);
       return;
     }
@@ -201,10 +202,52 @@ wss.on('connection', (ws) => {
 
     if (data.type === 'toggle_ready') {
       const me = currentRoom.players.get(id);
-      if (me) me.ready = !me.ready;
+      if (me && currentRoom.phase === 'lobby') {
+        me.ready = !me.ready;
+        sendToRoom(currentRoom, { type: 'lobby_update', room: serializeRoom(currentRoom) });
+      }
+    } else if (data.type === 'kick_player') {
+      if (currentRoom.hostId !== id) {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Sadece oda kurucusu oyuncu atabilir.' }));
+        }
+        return;
+      }
+      const targetId = data.targetId;
+      if (!targetId || targetId === id) return;
+      const targetPlayer = currentRoom.players.get(targetId);
+      if (!targetPlayer) return;
+
+      currentRoom.players.delete(targetId);
+      ensureHost(currentRoom);
+      if (targetPlayer.ws.readyState === WebSocket.OPEN) {
+        targetPlayer.ws.send(JSON.stringify({ type: 'kicked_from_lobby' }));
+      }
+      sendToRoom(currentRoom, { type: 'peer_leave', id: targetId });
       sendToRoom(currentRoom, { type: 'lobby_update', room: serializeRoom(currentRoom) });
+      checkLastSurvivorWin(currentRoom);
     } else if (data.type === 'start_match') {
-      if (currentRoom.players.size < 1) return;
+      if (currentRoom.hostId !== id) {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Maçı sadece oda kurucusu başlatabilir.' }));
+        }
+        return;
+      }
+      const list = Array.from(currentRoom.players.values());
+      if (list.length < 2) {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Maç başlatmak için en az 2 oyuncu gerekli.' }));
+        }
+        return;
+      }
+      const allReady = list.every((p) => !!p.ready);
+      if (!allReady) {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Tüm oyuncular Hazır olmadan maç başlamaz!' }));
+        }
+        return;
+      }
+
       currentRoom.phase = 'playing';
       if (['br', 'dm', '1v1'].includes(data.mode)) {
         currentRoom.mode = data.mode;
@@ -215,7 +258,7 @@ wss.on('connection', (ws) => {
       for (const p of currentRoom.players.values()) {
         p.ready = false;
         p.alive = true;
-        p.x = baseX + idx * 2.4;
+        p.x = baseX + idx * 3.0;
         p.z = baseZ;
         p.y = 6;
         p.yaw = 0;
@@ -229,12 +272,12 @@ wss.on('connection', (ws) => {
       });
     } else if (data.type === 'state') {
       const me = currentRoom.players.get(id);
-      if (!me || me.alive === false) return;
+      if (!me || me.alive === false || currentRoom.phase !== 'playing') return;
       me.x = Number(data.x) || 56;
       me.y = Number(data.y) || 6;
       me.z = Number(data.z) || 56;
       me.yaw = Number(data.yaw) || 0;
-      me.w = Number(data.w) || 0;
+      me.w = Number.isFinite(Number(data.w)) ? Number(data.w) : 2;
       sendToRoom(currentRoom, {
         type: 'state',
         id,
@@ -246,29 +289,30 @@ wss.on('connection', (ws) => {
         w: me.w
       }, id);
     } else if (data.type === 'hit') {
+      if (currentRoom.phase !== 'playing') return;
       const attacker = currentRoom.players.get(id);
       const target = currentRoom.players.get(data.targetId);
-      if (!target || target.alive === false) return;
+      if (!attacker || attacker.alive === false || !target || target.alive === false) return;
+      const dmg = Math.max(1, Math.min(120, Number(data.dmg) || 20));
       if (target.ws.readyState === WebSocket.OPEN) {
         target.ws.send(JSON.stringify({
           type: 'hit',
           fromId: id,
-          fromName: (attacker && attacker.name) || 'Oyuncu',
-          targetId: data.targetId,
-          dmg: Number(data.dmg) || 20
+          fromName: attacker.name || 'Oyuncu',
+          targetId: target.id,
+          dmg
         }));
       }
     } else if (data.type === 'player_died') {
       const me = currentRoom.players.get(id);
-      if (me) {
-        me.alive = false;
-        me.ready = false;
-      }
+      if (!me) return;
+      me.alive = false;
+      me.ready = false;
       sendToRoom(currentRoom, { type: 'peer_leave', id }, id);
       sendToRoom(currentRoom, {
         type: 'peer_eliminated',
         id,
-        name: (me && me.name) || 'Oyuncu',
+        name: me.name || 'Oyuncu',
         killerName: data.killerName || 'Rakip'
       }, id);
 
@@ -281,16 +325,16 @@ wss.on('connection', (ws) => {
       }
 
       sendToRoom(currentRoom, { type: 'lobby_update', room: serializeRoom(currentRoom) });
-      checkLastSurvivorWin(currentRoom, id);
+      checkLastSurvivorWin(currentRoom);
     } else if (data.type === 'leave_lobby') {
-      leaveCurrentRoom();
+      leaveCurrentRoom(false);
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'left_lobby' }));
       }
     }
   });
 
-  ws.on('close', leaveCurrentRoom);
+  ws.on('close', () => leaveCurrentRoom(false));
 });
 
 server.listen(PORT, () => {
