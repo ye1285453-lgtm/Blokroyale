@@ -149,10 +149,22 @@ wss.on('connection', (ws) => {
     } else if (data.type === 'start_match') {
       if (currentRoom.players.size < 1) return;
       currentRoom.phase = 'playing';
+      const baseX = 56 + (Math.random() * 6 - 3);
+      const baseZ = 56 + (Math.random() * 6 - 3);
+      let idx = 0;
       for (const p of currentRoom.players.values()) {
         p.ready = false;
+        p.x = baseX + idx * 2.2;
+        p.z = baseZ;
+        p.y = 6;
+        p.yaw = 0;
+        idx++;
       }
-      sendToRoom(currentRoom, { type: 'match_start', room: serializeRoom(currentRoom) });
+      sendToRoom(currentRoom, {
+        type: 'match_start',
+        room: serializeRoom(currentRoom),
+        spawn: { x: baseX, z: baseZ }
+      });
     } else if (data.type === 'state') {
       const me = currentRoom.players.get(id);
       if (!me) return;
