@@ -152,7 +152,7 @@ body.t .btn{display:flex}
   <div class="mcard duo" data-mode="duo"><div class="tag solo">DUO</div><div class="ico">👥</div><h3>DUO</h3><p>Takım arkadaşınla savaş</p></div>
   <div class="mcard v1" data-mode="1v1"><div class="tag">1v1</div><div class="ico">⚔️</div><h3>TEK BİRE BİR</h3><p>Bire bir kapışma</p></div>
   <div class="mcard dm" data-mode="dm"><div class="tag hot">15 KILL</div><div class="ico">💀</div><h3>ÖLÜM MAÇI</h3><p>Sınırsız doğma · 15 kill</p></div>
-  <div class="mcard mp" data-mode="lobby"><div class="tag mp">LOBİ</div><div class="ico">🌐</div><h3>ÇOK OYUNCULU LOBİ</h3><p>Oda koduyla bağlan · Lobide bekle · Maç sonu lobiye dön</p></div>
+  <div class="mcard mp" data-mode="lobby"><div class="tag mp">LOBİ</div><div class="ico">🌐</div><h3>ÇOK OYUNCULU LOBİ</h3><p>Aynı oda · Aynı maç · Karşılıklı savaş</p></div>
  </div></div>
  <div class="mbot">
   <button class="mbtn2" id="mSet">⚙️ Ayarlar</button>
@@ -165,7 +165,7 @@ body.t .btn{display:flex}
 <div id="lobbyO">
  <div class="lobbyBox">
   <h2>🌐 ÇOK OYUNCULU LOBİ</h2>
-  <p>Aynı oda kodunu girerek sunucuya bağlan. Herkes lobide toplanana kadar maç başlamaz; maç bittiğinde tekrar bu lobiye dönersin.</p>
+  <p>Aynı oda kodunu girerek sunucuya bağlan. Maç başladığında aynı sahnede doğarsınız; vurulan kişi lobiye düşer, hayatta kalan maçta kalır.</p>
 
   <div id="lConnectView" style="display:flex;flex-direction:column;gap:8px">
    <div class="lField">
@@ -353,7 +353,7 @@ function renderMpLobby(room){
  $('lCodeLabel').textContent=room.code;
  $('lPhaseLabel').textContent=room.phase==='playing'?'Oyunda':'Lobide Bekleniyor';
  $('lRosterList').innerHTML=room.players.map(p=>
-  '<div class="lPeer"><span><b>'+p.name+'</b>'+(p.id===mpId?' (Sen)':'')+'</span><span>'+(p.ready?'✅ Hazır':'⏳ Bekliyor')+'</span></div>'
+  '<div class="lPeer"><span><b>'+p.name+'</b>'+(p.id===mpId?' (Sen)':'')+'</span><span>'+(p.alive===false?'❌ Elendi':p.ready?'✅ Hazır':'⏳ Bekliyor')+'</span></div>'
  ).join('');
 }
 function openLobbyScreen(){
@@ -373,7 +373,7 @@ function connectMpLobby(){
  $('lStatusMsg').textContent='Sunucuya bağlanılıyor...';
 
  mpWs.onopen=()=>{
-  mpWs.send(JSON.stringify({type:'join_lobby',room:rCode,name:pName}));
+  mpWs.send(JSON.stringify({type:'join_lobby',room:rCode,name:pName,mode:MODE}));
  };
  mpWs.onmessage=(ev)=>{
   let d;try{d=JSON.parse(ev.data)}catch(_){return}
@@ -381,6 +381,7 @@ function connectMpLobby(){
    $('lStatusMsg').textContent=d.message;
   }else if(d.type==='joined'){
    mpId=d.id;mpRoomCode=d.room.code;mpInRoom=true;
+   if(d.room.mode)MODE=d.room.mode;
    clearRemoteModels();
    (d.peers||[]).forEach(p=>syncRemoteModel(p));
    $('lConnectView').style.display='none';
@@ -395,22 +396,44 @@ function connectMpLobby(){
   }else if(d.type==='peer_leave'){
    const m=mpAvatars.get(d.id);
    if(m){scene.remove(m);mpAvatars.delete(d.id)}
+  }else if(d.type==='peer_eliminated'){
+   const m=mpAvatars.get(d.id);
+   if(m){scene.remove(m);mpAvatars.delete(d.id)}
+   kills++;
+   feed(d.killerName+' ➜ '+d.name+' ☠');
+   msg('🎯 '+d.name+' elendi!');
   }else if(d.type==='state'){
    syncRemoteModel(d);
   }else if(d.type==='hit'&&d.targetId===mpId){
-   hurt(P,d.dmg||15,false,{n:d.fromName||'Oyuncu'});
+   hurt(P,d.dmg||20,false,{n:d.fromName||'Oyuncu'});
   }else if(d.type==='match_start'){
    mpInMatch=true;
+   if(d.mode)MODE=d.mode;
    $('lobbyO').style.display='none';
    $('ov').style.display='none';
    launchSingleOrMpMatch(MODE,d.spawn);
-  }else if(d.type==='return_lobby'){
-   mpInMatch=false;state='lobby';fire=false;zoom=false;crOpen=false;$('cr').style.display='none';closeShop();
+   if(d.spawn&&typeof d.spawn.x==='number'&&typeof d.spawn.z==='number'){
+    P.x=d.spawn.x;
+    P.z=d.spawn.z;
+    P.y=gY(P.x,P.z,P.y+2);
+    cam.position.set(P.x,P.y+1.6,P.z);
+   }
+   if(d.room&&Array.isArray(d.room.players)){
+    d.room.players.forEach((pl,i)=>{
+     if(pl.id!==mpId&&pl.alive!==false){
+      const sx=(d.spawn&&typeof d.spawn.x==='number'?d.spawn.x:56)+(i+1)*2.5;
+      const sz=d.spawn&&typeof d.spawn.z==='number'?d.spawn.z:56;
+      syncRemoteModel({id:pl.id,name:pl.name,x:sx,y:gY(sx,sz,10),z:sz,yaw:0});
+     }
+    });
+   }
+  }else if(d.type==='eliminated_to_lobby'){
+   mpInMatch=false;state='lobby';fire=false;zoom=false;crOpen=false;drive=null;closeShop();$('cr').style.display='none';
    if(document.exitPointerLock)document.exitPointerLock();
    gun.visible=false;$('ov').style.display='none';$('lobbyO').style.display='flex';
    $('lConnectView').style.display='none';$('lRoomView').style.display='flex';
    renderMpLobby(d.room);
-   $('lStatusMsg').textContent='Maç sona erdi, lobiye döndünüz. İsteyen çıkabilir veya tekrar başlatabilirsiniz.';
+   $('lStatusMsg').textContent=(d.killerName||'Rakip')+' seni eledi, lobiye düştün. Diğer oyuncu maçta devam ediyor.';
   }else if(d.type==='left_lobby'){
    mpInRoom=false;mpInMatch=false;mpRoomCode='';clearRemoteModels();
    $('lRoomView').style.display='none';$('lConnectView').style.display='flex';
@@ -428,7 +451,7 @@ function connectMpLobby(){
 $('lJoinBtn').onclick=connectMpLobby;
 $('lMenuBtn').onclick=()=>{if(mpWs){try{mpWs.close()}catch(_){}}mpInRoom=false;mpInMatch=false;clearRemoteModels();$('lobbyO').style.display='none';toMenu()};
 $('lReadyBtn').onclick=()=>{if(mpWs&&mpWs.readyState===WebSocket.OPEN)mpWs.send(JSON.stringify({type:'toggle_ready'}))};
-$('lStartBtn').onclick=()=>{MODE=$('lModeSelect').value||MODE;if(mpWs&&mpWs.readyState===WebSocket.OPEN)mpWs.send(JSON.stringify({type:'start_match'}))};
+$('lStartBtn').onclick=()=>{MODE=$('lModeSelect').value||MODE;if(mpWs&&mpWs.readyState===WebSocket.OPEN)mpWs.send(JSON.stringify({type:'start_match',mode:MODE}))};
 $('lLeaveBtn').onclick=()=>{if(mpWs&&mpWs.readyState===WebSocket.OPEN)mpWs.send(JSON.stringify({type:'leave_lobby'}))};
 
 function applySet(){
@@ -597,10 +620,10 @@ function reset(mode,fixedSpawn){
  P={x,z,y:gh(x,z),vy:0,hp:100,armor:0,bombs:1,w:0,own:[true,false,false,false,false,false],mag:[15,0,0,0,0,1],res:[45,0,0,0,0,0],wood:0,stone:0,yaw:Math.random()*6.28,pitch:0,g:true,by:''};
  T=0;kills=0;deaths=0;DM_resp=0;DM_dead=false;rel=0;cool=0;zoom=false;crOpen=false;$('cr').style.display='none';equip(0);
  Z.r=85;zm.visible=true;
- let botCount=22;
- if(MODE==='1v1'){botCount=1;Z.r=200;zm.visible=false}
- else if(MODE==='dm'){botCount=22;Z.r=200;zm.visible=false;DM_TARGET=15;DM_TIME=300}
- else if(MODE==='duo'){botCount=21;Z.r=85;zm.visible=true;const dp=spawn(true);duo=mkBot(dp[0],dp[1],false,true);duo.hp=200;bots.push(duo)}
+ let botCount=mpInRoom?4:22;
+ if(MODE==='1v1'){botCount=mpInRoom?0:1;Z.r=200;zm.visible=false}
+ else if(MODE==='dm'){botCount=mpInRoom?6:22;Z.r=200;zm.visible=false;DM_TARGET=15;DM_TIME=300}
+ else if(MODE==='duo'&&!mpInRoom){botCount=21;Z.r=85;zm.visible=true;const dp=spawn(true);duo=mkBot(dp[0],dp[1],false,true);duo.hp=200;bots.push(duo)}
  for(let i=0;i<botCount;i++){
   let p;
   if(MODE==='1v1'){do p=spawn(true);while(Math.hypot(p[0]-x,p[1]-z)<25)}
@@ -620,8 +643,28 @@ function reset(mode,fixedSpawn){
 }
 function respawnDM(){const p=spawn(true);P.x=p[0];P.z=p[1];P.y=gh(P.x,P.z);P.vy=0;P.hp=100;P.armor=0;P.bombs=1;P.own=[true,false,false,false,false,false];P.mag=[15,0,0,0,0,1];P.res=[45,0,0,0,0,0];equip(0);DM_dead=false;fd=0}
 function hurt(t,a,byP,att){
- if(t===P){if(state!=='play'||DM_dead)return;if(P.armor>0){const ab=Math.min(P.armor,a*.5);P.armor-=ab;a-=ab}P.hp-=a;fd=.35;P.by=att?att.n:P.by;if(P.hp<=0){if(MODE==='dm'){deaths++;DM_dead=true;DM_resp=2;feed((att?att.n:'Fırtına')+' ➜ Sen');msg('Öldün! '+DM_resp+' sn')}else endGame(false)}}
- else{t.hp-=a;t.fl=.12;if(t.hp<=0)kill(t,byP,att)}
+ if(t===P){
+  if(state!=='play'||DM_dead)return;
+  if(P.armor>0){const ab=Math.min(P.armor,a*.5);P.armor-=ab;a-=ab}
+  P.hp-=a;fd=.35;P.by=att?att.n:P.by;
+  if(P.hp<=0){
+   if(MODE==='dm'){deaths++;DM_dead=true;DM_resp=2;feed((att?att.n:'Fırtına')+' ➜ Sen');msg('Öldün! '+DM_resp+' sn')}
+   else if(mpInRoom&&mpInMatch&&mpWs&&mpWs.readyState===WebSocket.OPEN){
+    mpInMatch=false;state='lobby';fire=false;zoom=false;crOpen=false;drive=null;closeShop();$('cr').style.display='none';
+    if(document.exitPointerLock)document.exitPointerLock();
+    gun.visible=false;
+    mpWs.send(JSON.stringify({type:'player_died',killerName:P.by||'Rakip'}));
+    $('lobbyO').style.display='flex';
+    $('lConnectView').style.display='none';
+    $('lRoomView').style.display='flex';
+    $('lStatusMsg').textContent='Vuruldun ve lobiye düştün. Diğer oyuncu maçta devam ediyor.';
+   }else{
+    endGame(false);
+   }
+  }
+ }else{
+  t.hp-=a;t.fl=.12;if(t.hp<=0)kill(t,byP,att);
+ }
 }
 function kill(b,byP,att){
  if(b.dead)return;b.dead=1;
@@ -630,7 +673,7 @@ function kill(b,byP,att){
  const idx=bots.indexOf(b);if(idx>=0)bots.splice(idx,1);
  _partsDirty=true;
  if(byP){kills++;TDO.kills++;MONEY+=30;saveMoney();saveTask();msg('Düşman elendi! +30💰')}
- if((MODE==='br'||MODE==='1v1'||MODE==='duo')&&state==='play'&&!bots.filter(x=>!x.duo).length)endGame(true);
+ if(!mpInRoom&&(MODE==='br'||MODE==='1v1'||MODE==='duo')&&state==='play'&&!bots.filter(x=>!x.duo).length)endGame(true);
  if(MODE==='dm'&&byP){if(kills>=DM_TARGET){endGame(true);return}const p=spawn(true);bots.push(mkBot(p[0],p[1],false));_partsDirty=true}
 }
 function reload(){const w=W[P.w];if(rel>0||P.mag[P.w]>=w.m||P.res[P.w]<=0)return;rel=w.rl;msg('Şarjör değişiyor...')}
@@ -727,7 +770,7 @@ function updP(dt){
  const tf=zoom?(W[P.w].z?22:48):(SET.fov||75);if(Math.abs(cam.fov-tf)>.1){cam.fov+=(tf-cam.fov)*Math.min(1,dt*12);cam.updateProjectionMatrix()}
  gun.visible=!(zoom&&W[P.w].z)&&!DM_dead&&!shopOpen;
  for(const c of chests){if(!c.got&&Math.hypot(P.x-c.x,P.z-c.z)<1.7&&Math.abs(P.y-(c.y||gh(c.x,c.z)))<2.5){c.got=1;TDO.chests++;saveTask();scene.remove(c.m);if(c.wp)give([1,2,3,4,1,2,3,5][Math.random()*8|0]);else{const r=Math.random();if(r<.4){P.hp=Math.min(100,P.hp+35);msg('+35 Can')}else if(r<.7){P.armor=Math.min(100,P.armor+30);msg('+30 Zırh')}else if(r<.85){P.bombs++;msg('+1 Bomba')}else{P.res[P.w]+=W[P.w].m*2;msg('+Mermi')}}}}
- if(MODE==='br'&&Math.hypot(P.x-N/2,P.z-N/2)>Z.r){P.hp-=4*dt;fd=Math.max(fd,.15);if(P.hp<=0)endGame(false)}
+ if(MODE==='br'&&Math.hypot(P.x-N/2,P.z-N/2)>Z.r){P.hp-=4*dt;fd=Math.max(fd,.15);if(P.hp<=0)hurt(P,1,false,{n:'Fırtına'})}
  TDO.time=T|0;
  if(T-lastTaskSave>1){lastTaskSave=T;saveTask()}
 }
@@ -785,9 +828,6 @@ function endGame(win){
  $('ov').querySelector('p').innerHTML=p;$('ov').style.display='flex';
  let xpGain=kills*10+Math.floor(T/2)+(win?50:0);if(MODE==='dm')xpGain+=kills*5;
  addXP(xpGain);$('ov').querySelector('p').innerHTML+='<br><span style="color:#f5c542">+'+xpGain+' XP</span> · Seviye '+XP.lvl;
- if(mpInRoom&&mpWs&&mpWs.readyState===WebSocket.OPEN){
-  mpWs.send(JSON.stringify({type:'match_end'}));
- }
 }
 $('ovLobby').onclick=()=>{
  $('ov').style.display='none';
@@ -796,7 +836,7 @@ $('ovLobby').onclick=()=>{
 };
 $('ovAgain').onclick=()=>{
  $('ov').style.display='none';
- if(mpInRoom&&mpWs&&mpWs.readyState===WebSocket.OPEN){mpWs.send(JSON.stringify({type:'start_match'}))}
+ if(mpInRoom&&mpWs&&mpWs.readyState===WebSocket.OPEN){mpWs.send(JSON.stringify({type:'start_match',mode:MODE}))}
  else{startGame(MODE)}
 };
 $('ovMenu').onclick=()=>{$('ov').style.display='none';toMenu()};
@@ -896,7 +936,7 @@ function loop(now){
   if(DM_dead){DM_resp-=dt;if(DM_resp<=0)respawnDM()}
   _targets=[P,...bots];
   updP(dt);for(const b of[...bots])if(!b.dead)updBot(b,dt);
-  if(mpInRoom&&mpInMatch&&mpWs&&mpWs.readyState===WebSocket.OPEN&&now-lastMpSync>50){
+  if(mpInRoom&&mpInMatch&&state==='play'&&mpWs&&mpWs.readyState===WebSocket.OPEN&&now-lastMpSync>50){
    lastMpSync=now;
    mpWs.send(JSON.stringify({type:'state',x:P.x,y:P.y,z:P.z,yaw:P.yaw}));
   }
@@ -906,7 +946,7 @@ function loop(now){
    if(b.m.position.y<=gy||b.t<=0){
     for(const bot of[...bots]){if(!bot.duo&&Math.hypot(bot.x-b.m.position.x,bot.z-b.m.position.z)<5)hurt(bot,80,true)}
     for(const rm of mpAvatars.values()){if(Math.hypot(rm.position.x-b.m.position.x,rm.position.z-b.m.position.z)<5&&mpWs&&mpWs.readyState===WebSocket.OPEN)mpWs.send(JSON.stringify({type:'hit',targetId:rm.userData.id,dmg:80}))}
-    if(Math.hypot(P.x-b.m.position.x,P.z-b.m.position.z)<5)hurt(P,40,false);
+    if(Math.hypot(P.x-b.m.position.x,P.z-b.m.position.z)<5)hurt(P,40,false,null);
     scene.remove(b.m);BOMBS.splice(i,1);continue;
    }
   }
