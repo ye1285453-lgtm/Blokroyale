@@ -1,269 +1,185 @@
-// === BLOKROYALE ÇOK OYUNCULU SUNUCU ===
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const WebSocket = require('ws');
-const os = require('os');
 
 const PORT = process.env.PORT || 3000;
-
-const server = http.createServer((req, res) => {
-  let file = req.url.split('?')[0];
-  if (file === '/' || file === '') file = '/index.html';
-  const filePath = path.join(__dirname, file);
-  fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(404); res.end('404'); return; }
-    const ext = path.extname(filePath);
-    const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' }[ext] || 'text/plain';
-    res.writeHead(200, { 'Content-Type': mime });
-    res.end(data);
-  });
-});
-
-const wss = new WebSocket.Server({ server });
 const rooms = new Map();
-let nextId = 1;
 
-function getOrCreateRoom(code) {
+function getRoom(code) {
   if (!rooms.has(code)) {
     rooms.set(code, {
       code,
-      players: new Map(),
-      bots: [],
-      config: { mode: 'br', maxPlayers: 15 }
+      phase: 'lobby', // 'lobby' | 'playing'
+      players: new Map()
     });
-    console.log(`📦 Oda: ${code}`);
   }
   return rooms.get(code);
 }
 
-function broadcast(room, msg, excludeId = null) {
-  const str = JSON.stringify(msg);
-  for (const [id, p] of room.players) {
-    if (id !== excludeId && p.ws.readyState === WebSocket.OPEN) p.ws.send(str);
-  }
+function serializeRoom(room) {
+  return {
+    code: room.code,
+    phase: room.phase,
+    players: Array.from(room.players.values()).map(p => ({
+      id: p.id,
+      name: p.name,
+      ready: !!p.ready
+    }))
+  };
 }
 
-function spawnPos(dm) {
-  if (dm) return { x: 56 + (Math.random() - 0.5) * 50, z: 56 + (Math.random() - 0.5) * 50 };
-  return { x: 6 + Math.random() * 100, z: 6 + Math.random() * 100 };
-}
-
-setInterval(() => {
-  for (const room of rooms.values()) {
-    if (!room.bots.length || room.players.size === 0) continue;
-    for (const b of room.bots) {
-      if (b.dead) continue;
-      if (b.tt === undefined || b.tt <= 0) {
-        b.tt = 2 + Math.random() * 3;
-        b.tx = 12 + Math.random() * 88;
-        b.tz = 12 + Math.random() * 88;
-      }
-      b.tt -= 0.1;
-      const dx = b.tx - b.x;
-      const dz = b.tz - b.z;
-      const dist = Math.hypot(dx, dz) || 1;
-      if (dist > 0.6) {
-        const sp = 0.35;
-        b.x = Math.max(4, Math.min(108, b.x + (dx / dist) * sp));
-        b.z = Math.max(4, Math.min(108, b.z + (dz / dist) * sp));
-        b.yaw = Math.atan2(-dx, -dz);
-      }
+function sendToRoom(room, payload, excludeId = null) {
+  const raw = JSON.stringify(payload);
+  for (const p of room.players.values()) {
+    if (p.id !== excludeId && p.ws.readyState === WebSocket.OPEN) {
+      p.ws.send(raw);
     }
-    broadcast(room, {
-      type: 'bots_pos',
-      bots: room.bots.map(b => ({ id: b.id, x: b.x, y: b.y, z: b.z, yaw: b.yaw, hp: b.hp, dead: b.dead }))
-    });
   }
-}, 100);
+}
 
-wss.on('connection', (ws) => {
-  const client = { id: nextId++, ws, room: null, roomCode: null, name: 'Oyuncu', ready: false };
-
-  ws.on('message', (data) => {
-    let msg;
-    try { msg = JSON.parse(data); } catch { return; }
-
-    if (msg.type === 'join') {
-      const code = String(msg.room || 'BR-1234').toUpperCase().slice(0, 8);
-      const room = getOrCreateRoom(code);
-      if (room.players.size >= room.config.maxPlayers) {
-        ws.send(JSON.stringify({ type: 'error', msg: 'Oda dolu (15/15)' }));
+const server = http.createServer((req, res) => {
+  const cleanUrl = (req.url || '/').split('?')[0];
+  if (cleanUrl === '/' || cleanUrl === '/index.html') {
+    fs.readFile(path.join(__dirname, 'index.html'), (err, data) => {
+      if (err) {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('index.html okunamadı');
         return;
       }
-      client.room = room;
-      client.roomCode = code;
-      client.name = String(msg.name || 'Oyuncu').slice(0, 16);
-      const sp = spawnPos(msg.mode === 'dm');
-      const player = {
-        id: client.id, name: client.name,
-        x: sp.x, y: 6, z: sp.z, yaw: 0, pitch: 0,
-        hp: 100, armor: 0, weapon: 0, dead: false, kills: 0, ws: client.ws
-      };
-      room.players.set(client.id, player);
-      client.ready = true;
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(data);
+    });
+    return;
+  }
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Bulunamadı');
+});
 
-      ws.send(JSON.stringify({
-        type: 'welcome', id: client.id, room: code,
-        config: room.config,
-        players: Array.from(room.players.values()).map(p => ({
-          id: p.id, name: p.name, x: p.x, y: p.y, z: p.z,
-          yaw: p.yaw, hp: p.hp, weapon: p.weapon, dead: p.dead, kills: p.kills
-        })),
-        bots: room.bots.map(b => ({
-          id: b.id, x: b.x, y: b.y, z: b.z, yaw: b.yaw,
-          hp: b.hp, weapon: b.weapon, dead: b.dead
-        }))
-      }));
+const wss = new WebSocket.Server({ server });
 
-      broadcast(room, {
-        type: 'player_join', id: client.id, name: client.name,
-        x: sp.x, y: 6, z: sp.z
-      }, client.id);
+wss.on('connection', (ws) => {
+  const id = Math.random().toString(36).slice(2, 9);
+  let currentRoom = null;
 
-      console.log(`👤 ${client.name} → Oda ${code} (${room.players.size}/${room.config.maxPlayers})`);
+  function leaveCurrentRoom() {
+    if (!currentRoom) return;
+    const room = currentRoom;
+    currentRoom = null;
+    room.players.delete(id);
+    sendToRoom(room, { type: 'peer_leave', id });
+    if (room.players.size === 0) {
+      rooms.delete(room.code);
+    } else {
+      sendToRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+    }
+  }
+
+  ws.on('message', (raw) => {
+    let data;
+    try {
+      data = JSON.parse(raw.toString());
+    } catch (_) {
       return;
     }
 
-    if (!client.ready || !client.room) return;
-    const room = client.room;
-    const player = room.players.get(client.id);
-    if (!player) return;
+    if (data.type === 'join_lobby') {
+      leaveCurrentRoom();
+      const code = String(data.room || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, '')
+        .slice(0, 12);
+      const name = String(data.name || 'Oyuncu').trim().slice(0, 16) || 'Oyuncu';
 
-    if (msg.type === 'pos') {
-      player.x = msg.x; player.y = msg.y; player.z = msg.z;
-      player.yaw = msg.yaw; player.pitch = msg.pitch;
-      broadcast(room, {
-        type: 'pos', id: client.id,
-        x: msg.x, y: msg.y, z: msg.z, yaw: msg.yaw, pitch: msg.pitch
-      }, client.id);
-    }
-
-    if (msg.type === 'shoot') {
-      broadcast(room, {
-        type: 'shoot', id: client.id, weapon: msg.weapon,
-        origin: msg.origin, dir: msg.dir
-      }, client.id);
-    }
-
-    if (msg.type === 'hit') {
-      const dmg = Math.max(1, Math.min(200, Number(msg.damage) || 0));
-      if (String(msg.targetId).startsWith('b')) {
-        const bot = room.bots.find(b => b.id === msg.targetId);
-        if (bot && !bot.dead) {
-          bot.hp -= dmg;
-          if (bot.hp <= 0) {
-            bot.hp = 0;
-            bot.dead = true;
-            player.kills++;
-            room.bots = room.bots.filter(b => b.id !== bot.id);
-            broadcast(room, {
-              type: 'bots',
-              bots: room.bots.map(b => ({
-                id: b.id, x: b.x, y: b.y, z: b.z, yaw: b.yaw,
-                hp: b.hp, weapon: b.weapon, dead: b.dead
-              }))
-            });
-          }
-        }
+      if (!code) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Lütfen geçerli bir oda kodu gir.' }));
         return;
       }
 
-      const target = room.players.get(msg.targetId);
-      if (target && !target.dead) {
-        target.hp -= dmg;
-        if (target.hp <= 0) {
-          target.hp = 0;
-          target.dead = true;
-          player.kills++;
-          broadcast(room, {
-            type: 'death', id: target.id,
-            killer: client.id, killerName: client.name
-          });
-          console.log(`💀 ${target.name} → ${client.name} (${player.kills} kill)`);
-        }
-        broadcast(room, { type: 'hp', id: target.id, hp: target.hp, damage: dmg });
+      const room = getRoom(code);
+      const playerObj = {
+        id,
+        name,
+        ready: false,
+        ws,
+        x: 56,
+        y: 6,
+        z: 56,
+        yaw: 0
+      };
+      room.players.set(id, playerObj);
+      currentRoom = room;
+
+      const existingPeers = Array.from(room.players.values())
+        .filter(p => p.id !== id)
+        .map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, yaw: p.yaw }));
+
+      ws.send(JSON.stringify({
+        type: 'joined',
+        id,
+        room: serializeRoom(room),
+        peers: existingPeers
+      }));
+      sendToRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+      sendToRoom(room, { type: 'peer_join', id, name, x: playerObj.x, y: playerObj.y, z: playerObj.z, yaw: 0 }, id);
+      return;
+    }
+
+    if (!currentRoom) return;
+
+    if (data.type === 'toggle_ready') {
+      const me = currentRoom.players.get(id);
+      if (me) me.ready = !me.ready;
+      sendToRoom(currentRoom, { type: 'lobby_update', room: serializeRoom(currentRoom) });
+    } else if (data.type === 'start_match') {
+      if (currentRoom.players.size < 1) return;
+      currentRoom.phase = 'playing';
+      for (const p of currentRoom.players.values()) {
+        p.ready = false;
       }
-    }
-
-    if (msg.type === 'respawn') {
-      const sp = spawnPos(room.config.mode === 'dm');
-      player.x = sp.x; player.y = 6; player.z = sp.z;
-      player.hp = 100; player.armor = 0; player.dead = false;
-      broadcast(room, {
-        type: 'respawn', id: client.id,
-        x: sp.x, y: 6, z: sp.z, hp: 100
-      });
-    }
-
-    if (msg.type === 'bot_add') {
-      const count = Math.min(Math.max(1, Number(msg.count) || 1), 20);
-      for (let i = 0; i < count; i++) {
-        const sp = spawnPos(msg.mode === 'dm');
-        room.bots.push({
-          id: 'b' + (Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6)),
-          x: sp.x, y: 6, z: sp.z, tx: sp.x, tz: sp.z, tt: 2, yaw: 0,
-          hp: 100, weapon: Math.floor(Math.random() * 4), dead: false
-        });
+      sendToRoom(currentRoom, { type: 'match_start', room: serializeRoom(currentRoom) });
+    } else if (data.type === 'state') {
+      const me = currentRoom.players.get(id);
+      if (!me) return;
+      me.x = Number(data.x) || 56;
+      me.y = Number(data.y) || 6;
+      me.z = Number(data.z) || 56;
+      me.yaw = Number(data.yaw) || 0;
+      sendToRoom(currentRoom, {
+        type: 'state',
+        id,
+        name: me.name,
+        x: me.x,
+        y: me.y,
+        z: me.z,
+        yaw: me.yaw
+      }, id);
+    } else if (data.type === 'hit') {
+      sendToRoom(currentRoom, {
+        type: 'hit',
+        fromId: id,
+        fromName: (currentRoom.players.get(id) || {}).name || 'Oyuncu',
+        targetId: data.targetId,
+        dmg: Number(data.dmg) || 15
+      }, id);
+    } else if (data.type === 'match_end') {
+      currentRoom.phase = 'lobby';
+      for (const p of currentRoom.players.values()) {
+        p.ready = false;
       }
-      broadcast(room, {
-        type: 'bots', bots: room.bots.map(b => ({
-          id: b.id, x: b.x, y: b.y, z: b.z, yaw: b.yaw,
-          hp: b.hp, weapon: b.weapon, dead: b.dead
-        }))
-      });
-      console.log(`🤖 Oda ${client.roomCode}: +${count} bot (toplam ${room.bots.length})`);
-    }
-
-    if (msg.type === 'bot_clear') {
-      room.bots = [];
-      broadcast(room, { type: 'bots', bots: [] });
-      console.log(`🧹 Oda ${client.roomCode}: botlar temizlendi`);
-    }
-
-    if (msg.type === 'chat') {
-      broadcast(room, {
-        type: 'chat', id: client.id, name: client.name,
-        text: String(msg.text || '').slice(0, 80)
-      });
-    }
-
-    if (msg.type === 'ping') {
-      ws.send(JSON.stringify({ type: 'pong', t: msg.t }));
+      sendToRoom(currentRoom, { type: 'return_lobby', room: serializeRoom(currentRoom) });
+    } else if (data.type === 'leave_lobby') {
+      leaveCurrentRoom();
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'left_lobby' }));
+      }
     }
   });
 
-  ws.on('close', () => {
-    if (client.room) {
-      const room = client.room;
-      const code = client.roomCode;
-      room.players.delete(client.id);
-      broadcast(room, { type: 'player_leave', id: client.id });
-      console.log(`👋 ${client.name} ayrıldı (Oda ${code})`);
-      if (room.players.size === 0 && room.bots.length === 0 && code) {
-        rooms.delete(code);
-        console.log(`🗑️ Boş oda silindi: ${code}`);
-      }
-    }
-  });
+  ws.on('close', leaveCurrentRoom);
 });
 
 server.listen(PORT, () => {
-  console.log('');
-  console.log('╔════════════════════════════════════════╗');
-  console.log('║   🎮 BLOKROYALE ÇOK OYUNCULU SUNUCU    ║');
-  console.log('╠════════════════════════════════════════╣');
-  console.log(`║   🌐 http://localhost:${PORT}              ║`);
-  console.log('╚════════════════════════════════════════╝');
-  console.log('');
-  console.log('💡 Aynı Wi-Fi için:');
-  const nets = os.networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name]) {
-      if (net.family === 'IPv4' && !net.internal) {
-        console.log(`   http://${net.address}:${PORT}`);
-      }
-    }
-  }
-  console.log('');
+  console.log('BLOKROYALE LOBİ SUNUCUSU ÇALIŞIYOR - PORT:', PORT);
 });
