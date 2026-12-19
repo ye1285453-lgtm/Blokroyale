@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>BlokRoyale 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:600 14px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block}
+.h{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000}
+#tl{left:calc(10px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));line-height:1.5}
+#tz{left:calc(10px + env(safe-area-inset-left,0px));top:calc(46px + env(safe-area-inset-top,0px));max-width:230px;font-size:12px;background:#0008;border-left:3px solid #f55;padding:4px 8px;border-radius:0 8px 8px 0}
+#mm{right:calc(10px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:120px;height:120px;border:2px solid #fffa;border-radius:10px;box-shadow:0 2px 10px #000a}
+#bt{left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));text-align:center;width:300px;font-size:13px;line-height:1.4}
+#hb{position:relative;height:16px;border-radius:8px;background:#000a;border:1px solid #fff4;overflow:hidden;margin-bottom:6px}
+#hp{position:absolute;inset:0;width:100%;border-radius:8px;transition:width .15s}
+#hn{position:absolute;inset:0;font-size:11px;line-height:16px;text-align:center}
+#hot{display:flex;gap:5px;justify-content:center;margin-bottom:5px;pointer-events:auto}
+.sl{width:54px;height:40px;border-radius:8px;background:#0008;border:1px solid #fff3;font-size:10px;opacity:.4;padding:2px 4px;text-align:left}
+.sl.own{opacity:1}.sl.on{border-color:#fc3;box-shadow:0 0 10px #fc38;background:#fc32}
+.sl i{font-style:normal;opacity:.7}.sl b{display:block;font-size:11px}.sl u{text-decoration:none;font-size:10px;opacity:.85}
+#am{font-size:13px}#am b{font-size:24px}#am small{opacity:.8;margin-left:6px}.hint{color:#fc5}
+#xh{left:50%;top:50%;transform:translate(-50%,-50%);width:28px;height:28px;position:fixed;pointer-events:none}
+#xh span{position:absolute;background:#fff;box-shadow:0 0 3px #000c;transition:background .08s,transform .08s}
+#xh .t{left:50%;top:0;width:2px;height:8px;transform:translateX(-50%)}
+#xh .b{left:50%;bottom:0;width:2px;height:8px;transform:translateX(-50%)}
+#xh .l{top:50%;left:0;width:8px;height:2px;transform:translateY(-50%)}
+#xh .r{top:50%;right:0;width:8px;height:2px;transform:translateY(-50%)}
+#xh.hit span{background:#ff3333;box-shadow:0 0 6px #ff0000}
+#msg{left:50%;top:28%;transform:translateX(-50%);font-size:18px;text-align:center}
+#dm{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 20px #f00;opacity:0}
+#cp{left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));width:240px;height:24px;overflow:hidden;background:#0007;border-radius:12px;border:1px solid #fff3}
+#cp span{position:absolute;top:3px;width:30px;margin-left:-15px;text-align:center;font-size:12px}
+#kf{right:calc(10px + env(safe-area-inset-right,0px));top:calc(136px + env(safe-area-inset-top,0px));font-size:12px}
+#kf div{background:#000a;border-radius:6px;padding:1px 8px;margin-bottom:2px;display:table;margin-left:auto}
+#cr{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);background:#000d;border:1px solid #fff6;border-radius:12px;padding:12px;display:none;min-width:270px;z-index:5}
+#cr div{padding:9px 10px;margin:4px 0;background:#fff2;border-radius:8px;font-size:13px}
+#cr div.no{opacity:.4}
+.btn{position:fixed;border-radius:50%;background:#fff3;border:2px solid #fff8;display:none;align-items:center;justify-content:center;font-size:24px;z-index:4;touch-action:none}
+body.t .btn{display:flex}
+#bF{right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));width:88px;height:88px;background:#f443}
+#bJ{right:calc(128px + env(safe-area-inset-right,0px));bottom:calc(40px + env(safe-area-inset-bottom,0px));width:62px;height:62px}
+#bR{right:calc(40px + env(safe-area-inset-right,0px));bottom:calc(166px + env(safe-area-inset-bottom,0px));width:52px;height:52px}
+.sb{right:calc(10px + env(safe-area-inset-right,0px));width:48px;height:48px;font-size:22px;top:calc(10px + env(safe-area-inset-top,0px))}
+#bC{right:calc(142px + env(safe-area-inset-right,0px))}#bE{right:calc(196px + env(safe-area-inset-right,0px))}
+#bS{right:calc(250px + env(safe-area-inset-right,0px))}#bZ{right:calc(304px + env(safe-area-inset-right,0px))}
+#bM{right:calc(358px + env(safe-area-inset-right,0px));background:#f5c542;color:#1a1206;font-weight:900}
+#rot{position:fixed;inset:0;background:#000e;z-index:9;display:none;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:30px}
+@media (orientation:portrait){body.t #rot{display:flex}}
+#jr{position:fixed;width:100px;height:100px;margin:-50px;border-radius:50%;border:2px solid #fff6;display:none;pointer-events:none;z-index:6}
+#jk{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:#fff6}
+.chip{display:inline-block;background:#000a;border:1px solid #fff3;border-radius:14px;padding:3px 10px;margin:0 4px 5px 0;font-size:13px}
+#menu{position:fixed;inset:0;background:linear-gradient(160deg,#0a0f0a 0%,#1a2416 40%,#2a3a20 100%);display:none;flex-direction:column;z-index:20;overflow-y:auto}
+.mtop{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:#00000066;border-bottom:1px solid #ffffff12;gap:8px}
+.mtop .logo{font-size:16px;font-weight:900;background:linear-gradient(90deg,#f5c542,#ff6a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mtop .player{display:flex;align-items:center;gap:7px;background:#ffffff0d;border:1px solid #ffffff20;border-radius:24px;padding:3px 10px 3px 3px}
+.mtop .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#f5c542,#ff6a00);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#1a1206}
+.mtop .pinfo{text-align:left;line-height:1.1}
+.mtop .pinfo b{font-size:11px;display:block}
+.mtop .pinfo small{font-size:9px;color:#f5c542;font-weight:700}
+.mtop .rank{background:#1a2416;border:1px solid #f5c54255;border-radius:16px;padding:4px 10px;font-size:10px;font-weight:700;color:#f5c542}
+.mmid{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 12px}
+.mmodes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%;max-width:420px}
+.mcard{position:relative;height:110px;border-radius:12px;background:linear-gradient(180deg,#1e2a1a,#0d140a);border:1px solid #ffffff18;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:8px 10px;text-align:left}
+.mcard .ico{position:absolute;top:6px;right:8px;font-size:26px;opacity:.85}
+.mcard .tag{position:absolute;top:6px;left:8px;background:#f5c542;color:#1a1206;font-size:8px;font-weight:900;padding:1px 6px;border-radius:3px}
+.mcard .tag.hot{background:#ff3b3b;color:#fff}.mcard .tag.solo{background:#4a9eff;color:#fff}.mcard .tag.mp{background:#9c27b0;color:#fff}
+.mcard h3{margin:0;font-size:12px;font-weight:900}.mcard p{margin:3px 0 0;font-size:9px;color:#ffffffaa}
+.mcard::before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#000000dd 0%,transparent 65%);z-index:0}
+.mcard>*{position:relative;z-index:1}
+.mcard.br{background:linear-gradient(180deg,#2a4a1a,#0d140a)}.mcard.duo{background:linear-gradient(180deg,#1a3a4a,#0d141a)}
+.mcard.dm{background:linear-gradient(180deg,#4a1a1a,#140a0a)}.mcard.v1{background:linear-gradient(180deg,#3a2a4a,#140a1a)}
+.mcard.mp{background:linear-gradient(180deg,#5a1a6a,#1a0a24);grid-column:span 2}
+.mbot{display:flex;justify-content:center;align-items:center;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#00000077;border-top:1px solid #ffffff12;flex-wrap:wrap}
+.mbtn2{font:700 11px system-ui;padding:8px 12px;border:1px solid #ffffff25;border-radius:8px;background:#ffffff0d;color:#fff;cursor:pointer;display:flex;align-items:center;gap:4px}
+.mbtn2.gold{background:linear-gradient(90deg,#f5c542,#ff8a00);color:#1a1206;border:0;font-weight:900}
+#mStartBig{font:900 14px system-ui;padding:10px 32px;border:0;border-radius:10px;background:linear-gradient(90deg,#f5c542,#ff6a00);color:#1a1206;cursor:pointer}
+.overlay{position:fixed;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:30;overflow:auto}
+.overlay h2{margin:0 0 16px;font-size:26px}
+.overlay .row{display:flex;align-items:center;justify-content:space-between;width:min(420px,90vw);padding:10px 14px;background:#ffffff10;border-radius:10px;margin-bottom:8px;font-size:14px}
+.overlay .row input[type=range]{width:160px}.overlay .row input[type=checkbox]{width:22px;height:22px}
+.overlay .row select{font:600 13px system-ui;padding:4px 8px;border-radius:6px}
+.overlay .close{margin-top:16px;font:700 16px system-ui;padding:10px 28px;border:0;border-radius:10px;background:#ffffff20;color:#fff;cursor:pointer}
+#ov{position:fixed;inset:0;background:#000b;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:10px;z-index:25}
+#ov h1{margin:0;font-size:34px}#ov p{margin:0;max-width:440px;line-height:1.5}
+#ov button{font:700 17px system-ui;padding:11px 28px;border:0;border-radius:10px;background:#5cc84a;color:#052;cursor:pointer;margin:4px}
+#mpJoinO{position:fixed;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:40}
+#mpJoinO h2{margin:0 0 10px;font-size:24px;color:#c77dff}
+#mpJoinO p{margin:0 0 14px;max-width:440px;line-height:1.5;font-size:13px;color:#fff9}
+#mpJoinO input{font:600 16px system-ui;padding:12px 16px;border-radius:10px;border:2px solid #9c27b088;background:#1a1a2a;color:#fff;width:min(320px,80vw);margin-bottom:10px;text-align:center;letter-spacing:2px}
+#mpJoinO input.name{letter-spacing:0}
+#mpJoinO button{font:700 15px system-ui;padding:12px 22px;border:0;border-radius:10px;background:linear-gradient(90deg,#9c27b0,#e91e63);color:#fff;cursor:pointer;margin:4px}
+#mpJoinO .close{background:#ffffff20}
+#lobby{position:fixed;inset:0;background:linear-gradient(160deg,#0a0f1a 0%,#1a0a24 40%,#2a1a3a 100%);display:none;flex-direction:column;z-index:41;overflow-y:auto;padding:20px}
+#lobby h2{margin:0 0 10px;font-size:22px;color:#c77dff;text-align:center}
+#lobbyCode{background:#00000055;border:2px dashed #9c27b0;border-radius:12px;padding:12px;text-align:center;margin-bottom:12px}
+#lobbyCode b{font-size:28px;letter-spacing:4px;color:#f5c542;display:block}
+#lobbyCode small{color:#fff8;font-size:11px}
+#lobbyCode button{margin-top:6px;background:#9c27b0;border:0;color:#fff;padding:5px 14px;border-radius:6px;font:700 11px system-ui;cursor:pointer}
+.lobbyRow{display:flex;justify-content:space-between;align-items:center;background:#ffffff0d;border:1px solid #ffffff20;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.lobbyRow b{font-size:14px}
+.lobbyRow select,.lobbyRow button{font:700 12px system-ui;padding:6px 10px;border-radius:6px;border:1px solid #ffffff30;background:#ffffff15;color:#fff;cursor:pointer}
+.lobbyRow button.primary{background:linear-gradient(90deg,#4caf50,#8bc34a);border:0}
+.lobbyRow button.danger{background:#c62828;border:0}
+#lobbyPlayers{background:#00000055;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;min-height:50px}
+#lobbyPlayers div{padding:3px 0}
+#lobbyPlayers .me{color:#5cc84a;font-weight:700}
+#lobbyStart{font:900 18px system-ui;padding:14px 40px;border:0;border-radius:12px;background:linear-gradient(90deg,#4caf50,#8bc34a);color:#fff;cursor:pointer;width:100%;margin-top:10px}
+#lobbyExit{background:#ffffff20;border:0;color:#fff;padding:8px 20px;border-radius:8px;font:700 13px system-ui;cursor:pointer;margin-top:10px;width:100%}
+#mpPanel{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));top:calc(100px + env(safe-area-inset-top,0px));z-index:8;display:none;flex-direction:column;gap:4px;background:#000a;padding:8px;border-radius:10px;border:1px solid #9c27b088;max-width:200px}
+#mpPanel h4{margin:0 0 4px;font-size:11px;color:#c77dff}
+#mpPanel button{font:700 11px system-ui;padding:5px 8px;border:1px solid #ffffff30;border-radius:6px;background:#ffffff15;color:#fff;cursor:pointer}
+#mpPanel button.add{background:#2a5a2a}#mpPanel button.del{background:#5a2a2a}
+#mpInfo{font-size:10px;color:#fff8;margin-top:2px}
+#mpRoster{position:fixed;right:calc(10px + env(safe-area-inset-right,0px));top:calc(260px + env(safe-area-inset-top,0px));z-index:8;background:#000a;padding:8px;border-radius:10px;border:1px solid #9c27b088;min-width:120px;max-width:180px;display:none;font-size:11px}
+#mpRoster h4{margin:0 0 4px;font-size:11px;color:#c77dff}
+#mpRoster .rp{display:flex;justify-content:space-between;padding:2px 0}
+#mpRoster .rp.me{color:#5cc84a;font-weight:700}
+#mpRoster .rp.dead{opacity:.4;text-decoration:line-through}
+#mpChat{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:8;display:none;flex-direction:column;gap:4px;max-width:300px}
+#mpChatLog{max-height:120px;overflow:auto;background:#000a;padding:6px;border-radius:8px;font-size:11px;line-height:1.4}
+#mpChatInput{font:600 12px system-ui;padding:6px 10px;border-radius:8px;border:1px solid #9c27b088;background:#000a;color:#fff;width:100%}
+#mpPing{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:8;display:none;font-size:11px;color:#0f0;background:#000a;padding:2px 8px;border-radius:6px}
+</style></head><body>
+  <canvas id="c"></canvas><div id="dm"></div>
+<div class="h" id="tl"></div><div class="h" id="tz"></div>
+<canvas class="h" id="mm" width="120" height="120"></canvas>
+<div class="h" id="xh"><span class="t"></span><span class="b"></span><span class="l"></span><span class="r"></span></div>
+<div class="h" id="msg"></div>
+<div class="h" id="cp"></div><div class="h" id="kf"></div>
+<div class="h" id="bt"><div id="hb"><div id="hp"></div><span id="hn"></span></div><div id="hot"></div><div id="am"></div><div id="rs"></div></div>
+<div id="cr"></div><div id="jr"><div id="jk"></div></div>
+<div class="btn" id="bF">🔫</div><div class="btn" id="bJ">⬆</div><div class="btn" id="bR">↻</div>
+<div class="btn sb" id="bC">🔨</div><div class="btn sb" id="bE">⛏</div><div class="btn sb" id="bS">🔄</div><div class="btn sb" id="bZ">🔭</div><div class="btn sb" id="bM">🛒</div>
+<div id="rot">📱 Telefonu yan çevir (yatay mod)</div>
+
+<div id="mpPanel">
+ <h4>🌐 ÇOK OYUNCULU</h4>
+ <button class="add" id="mpAdd5">🤖 +5 Bot</button>
+ <button class="add" id="mpAdd1">🤖 +1 Bot</button>
+ <button class="del" id="mpClear">🧹 Botları Sil</button>
+ <div id="mpInfo"></div>
+</div>
+<div id="mpRoster"><h4>👥 Oyuncular</h4><div id="mpRosterList"></div></div>
+<div id="mpChat">
+ <div id="mpChatLog"></div>
+ <input id="mpChatInput" placeholder="Mesaj yaz..." maxlength="80">
+</div>
+<div id="mpPing">🌐 -- ms</div>
+
+<div id="menu">
+ <div class="mtop">
+  <div class="logo">🎮 BLOKROYALE</div>
+  <div class="player"><div class="avatar">A</div><div class="pinfo"><b>Asker</b><small id="mRank">🥉 Bronz</small></div></div>
+  <div class="rank">SEZON 1</div>
+  <div class="rank" id="mLevel">LVL 1</div>
+ </div>
+ <div class="mmid"><div class="mmodes">
+  <div class="mcard br" data-mode="br"><div class="tag hot">HOT</div><div class="ico">🏝️</div><h3>BATTLE ROYALE</h3><p>22 bot · Fırtına · Son hayatta kalan kazanır</p></div>
+  <div class="mcard duo" data-mode="duo"><div class="tag solo">DUO</div><div class="ico">👥</div><h3>DUO</h3><p>Takım arkadaşınla savaş</p></div>
+  <div class="mcard v1" data-mode="1v1"><div class="tag">1v1</div><div class="ico">⚔️</div><h3>TEK BİRE BİR</h3><p>Bire bir kapışma</p></div>
+  <div class="mcard dm" data-mode="dm"><div class="tag hot">15 KILL</div><div class="ico">💀</div><h3>ÖLÜM MAÇI</h3><p>Sınırsız doğma · 15 kill</p></div>
+  <div class="mcard mp" data-mode="mp"><div class="tag mp">YENİ</div><div class="ico">🌐</div><h3>ÇOK OYUNCULU</h3><p>Arkadaşlarınla aynı odada savaş · 15 oyuncu · Bot ekle</p></div>
+ </div></div>
+ <div class="mbot">
+  <button class="mbtn2" id="mSet">⚙️ Ayarlar</button>
+  <button class="mbtn2" id="mAch">🏆 Başarımlar</button>
+  <button class="mbtn2" id="mTask">📋 Görevler</button>
+  <button class="mbtn2 gold" id="mStartBig">▶ BAŞLA</button>
+ </div>
+</div>
+
+<div class="overlay" id="setO">
+ <h2>⚙️ Ayarlar</h2>
+ <div class="row"><span>Hassasiyet</span><input type="range" id="setSens" min="0.2" max="4" step="0.1" value="1"></div>
+ <div class="row"><span>Ses</span><input type="checkbox" id="setSnd" checked></div>
+ <div class="row"><span>FOV</span><input type="range" id="setFov" min="50" max="110" value="75"></div>
+ <div class="row"><span>Joystick Hassasiyet</span><input type="range" id="setJoy" min="0.2" max="3" step="0.1" value="1"></div>
+ <div class="row"><span>FPS Limiti</span><select id="setFps"><option value="30">30</option><option value="60" selected>60</option><option value="90">90</option><option value="120">120</option><option value="0">Sınırsız</option></select></div>
+ <div class="row"><span>Grafik Kalitesi</span><select id="setQual"><option value="perf">Performans</option><option value="low">Düşük</option><option value="mid">Orta</option><option value="high" selected>Yüksek</option><option value="ultra">Ultra</option></select></div>
+ <div class="row"><span>Pixel Ratio</span><input type="range" id="setPR" min="0.5" max="3" step="0.05" value="2.0"></div>
+ <div class="row"><span>Gölgeler</span><input type="checkbox" id="setShad2" checked></div>
+ <div class="row"><span>Gölge Harita</span><select id="setShadSize"><option value="512">512 (Hızlı)</option><option value="1024">1024</option><option value="2048" selected>2048 (Kaliteli)</option></select></div>
+ <div class="row"><span>Görüş Mesafesi</span><input type="range" id="setFog" min="40" max="250" step="5" value="150"></div>
+ <div class="row"><span>FPS Sayacı</span><input type="checkbox" id="setFpsShow" checked></div>
+ <div class="row"><span>Jiroskop</span><input type="checkbox" id="setGyro"></div>
+ <div class="row"><span>Jiroskop Modu</span><select id="setGyroMode"><option value="always">Her Zaman</option><option value="ads" selected>ADS (Nişan)</option><option value="off">Kapalı</option></select></div>
+ <div class="row"><span>Jiroskop Hassasiyet</span><input type="range" id="setGyroSens" min="0.1" max="5" step="0.1" value="1"></div>
+ <div class="row"><span>Jiroskop X (yatay)</span><input type="range" id="setGyroX" min="0.1" max="5" step="0.1" value="1"></div>
+ <div class="row"><span>Jiroskop Y (dikey)</span><input type="range" id="setGyroY" min="0.1" max="5" step="0.1" value="1"></div>
+ <div class="row"><span>Jiroskop X Ters</span><input type="checkbox" id="setGyroInvX"></div>
+ <div class="row"><span>Jiroskop Y Ters</span><input type="checkbox" id="setGyroInvY"></div>
+ <div class="row"><span>Jiroskop Ölü Bölge</span><input type="range" id="setGyroDead" min="0" max="3" step="0.1" value="0.8"></div>
+ <div class="row"><span>Buton Boyutu</span><input type="range" id="setBtnSize" min="0.5" max="2" step="0.05" value="1"></div>
+ <div class="row"><span>Buton Saydamlık</span><input type="range" id="setBtnOp" min="0.2" max="1" step="0.05" value="0.8"></div>
+ <div class="row"><span>Buton Düzenle</span><button class="mbtn2" id="btnEditOpen">🎮 Düzenle</button></div>
+ <button class="mbtn2" id="btnReset" style="width:100%;margin-top:8px">🔄 Butonları Sıfırla</button>
+ <button class="close" id="setClose">Kapat</button>
+</div>
+
+<div class="overlay" id="btnEditO" style="background:#000e">
+ <h2>🎮 Buton Düzenleme</h2>
+ <div id="btnEditArea" style="position:relative;width:min(90vw,600px);height:min(60vh,400px);background:#0a0f0a;border:2px dashed #f5c54255;border-radius:12px;overflow:hidden">
+  <div class="btn" id="eF" style="position:absolute;left:60%;top:60%;width:88px;height:88px;background:#f443;display:flex">🔫</div>
+  <div class="btn" id="eJ" style="position:absolute;left:75%;top:70%;width:62px;height:62px;display:flex">⬆</div>
+  <div class="btn" id="eR" style="position:absolute;left:50%;top:70%;width:52px;height:52px;display:flex">↻</div>
+  <div class="btn" id="eC" style="position:absolute;left:10%;top:15%;width:48px;height:48px;display:flex">🔨</div>
+  <div class="btn" id="eE" style="position:absolute;left:20%;top:15%;width:48px;height:48px;display:flex">⛏</div>
+  <div class="btn" id="eS" style="position:absolute;left:30%;top:15%;width:48px;height:48px;display:flex">🔄</div>
+  <div class="btn" id="eZ" style="position:absolute;left:40%;top:15%;width:48px;height:48px;display:flex">🔭</div>
+  <div class="btn" id="eM" style="position:absolute;left:50%;top:15%;width:48px;height:48px;display:flex">🛒</div>
+ </div>
+ <div style="display:flex;gap:8px;margin-top:12px">
+  <button class="mbtn2" id="btnEditReset">🔄 Sıfırla</button>
+  <button class="mbtn2 gold" id="btnEditSave">✅ Kaydet</button>
+  <button class="mbtn2" id="btnEditCancel">❌ İptal</button>
+ </div>
+</div>
+
+<div class="overlay" id="achO">
+ <h2>🏆 Başarımlar</h2>
+ <div id="scoreTxt" style="margin-bottom:10px;font-size:13px"></div>
+ <div id="achList"></div>
+ <button class="close" id="achClose">Kapat</button>
+</div>
+<div class="overlay" id="taskO">
+ <h2>📋 Görevler</h2>
+ <div id="taskList" style="width:min(440px,92vw);display:flex;flex-direction:column;gap:6px"></div>
+ <button class="close" id="taskClose">Kapat</button>
+</div>
+
+<div id="ov"><h1></h1><p></p><div><button id="ovAgain">Tekrar Oyna</button><button id="ovMenu" style="background:#ffffff20;color:#fff">Ana Menü</button></div></div>
+<div id="shopO"><h3>🛒 MARKET</h3><div id="shopMoney">💰 0</div><div id="shopList"></div><button class="close" id="shopClose">Kapat</button></div>
+
+<div id="mpJoinO">
+ <h2>🌐 ÇOK OYUNCULU</h2>
+ <p>Yeni bir oda aç veya arkadaşının kodunu gir.</p>
+ <input id="mpNameIn" class="name" placeholder="İsmin" maxlength="16" value="Asker">
+ <div style="display:flex;flex-direction:column;gap:10px;width:min(320px,80vw);margin-top:8px">
+  <button id="mpCreateBtn" style="background:linear-gradient(90deg,#4caf50,#8bc34a);padding:14px;font-size:16px">🆕 ODA OLUŞTUR</button>
+  <div style="text-align:center;color:#fff6;font-size:12px;margin:6px 0">veya</div>
+  <input id="mpRoomIn" placeholder="ODA KODU (örn: BR-1234)" maxlength="8" style="margin:0;letter-spacing:2px">
+  <button id="mpJoinBtn" style="padding:14px;font-size:16px">🔗 ODAYA KATIL</button>
+ </div>
+ <button class="close" id="mpJoinClose" style="margin-top:14px">Kapat</button>
+</div>
+
+<div id="lobby">
+ <h2>🏠 LOBİ</h2>
+ <div id="lobbyCode">
+  <small>ODA KODU (arkadaşına gönder)</small>
+  <b id="lobbyCodeTxt">BR-????</b>
+  <button id="lobbyCopy">📋 Kopyala</button>
+ </div>
+ <div id="lobbyPlayers"></div>
+ <div class="lobbyRow">
+  <b>🗺️ Harita</b>
+  <select id="lobbyMap">
+   <option value="ada">🏝️ Ada</option>
+   <option value="col">🏜️ Çöl</option>
+   <option value="kar">❄️ Kar</option>
+  </select>
+ </div>
+ <div class="lobbyRow">
+  <b>🎮 Mod</b>
+  <select id="lobbyMode">
+   <option value="dm">💀 Deathmatch</option>
+   <option value="br">🌪️ Battle Royale</option>
+  </select>
+ </div>
+ <div class="lobbyRow">
+  <b>🤖 Botlar</b>
+  <span>
+   <button id="lobbyBotAdd" class="primary">+5 Bot</button>
+   <button id="lobbyBotClear" class="danger">Sil</button>
+  </span>
+ </div>
+ <button id="lobbyStart">▶ BAŞLA</button>
+ <button id="lobbyExit">🚪 Lobiden Çık</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// === BLOKROYALE MULTIPLAYER + LOBI SİSTEMİ ===
+const $=id=>document.getElementById(id);
+const N=112,C5=(N-1)/2,WL=2,touch='ontouchstart' in window||navigator.maxTouchPoints>0;
+if(touch)document.body.classList.add('t');
+const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,2.0));R.shadowMap.enabled=true;R.setSize(innerWidth,innerHeight);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xcfe0ea);scene.fog=new THREE.Fog(0xcfe0ea,30,150);
+const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,250);cam.rotation.order='YXZ';scene.add(cam);
+const hemi=new THREE.HemisphereLight(0xdde8ff,0x4a5a3a,.8);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d0,.9);sun.position.set(30,60,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+{const c=sun.shadow.camera;c.left=c.bottom=-35;c.right=c.top=35;c.near=1;c.far=160;sun.shadow.bias=-.0006}scene.add(sun,sun.target);
+
+const MCc={},MC=c=>MCc[c]||(MCc[c]=new THREE.MeshLambertMaterial({color:c})),VM=()=>new THREE.MeshLambertMaterial({vertexColors:true});
+const VX=N/2,VZ=N/2,H=[];
+for(let x=0;x<N;x++){H[x]=[];for(let z=0;z<N;z++){const d=Math.max(Math.abs(x-C5),Math.abs(z-C5))/C5;const h=5+3.5*Math.sin(x*.12)+3.5*Math.cos(z*.1)+2*Math.sin((x+z)*.2)+1.5*Math.sin(x*.31)*Math.cos(z*.27)+3*Math.sin(x*.045+1)*Math.cos(z*.04)-Math.pow(Math.max(0,d-.7)/.3,2)*9;const vr=Math.hypot(x-VX,z-VZ),vt=Math.max(0,Math.min(1,(44-vr)/6));H[x][z]=Math.max(WL-.6,h*(1-vt)+4.6*vt)}}
+const gh=(x,z)=>{if(x<0||z<0||x>N-1||z>N-1)return 99;const i=x|0,k=z|0,fx=x-i,fz=z-k,i2=Math.min(i+1,N-1),k2=Math.min(k+1,N-1);return H[i][k]*(1-fx)*(1-fz)+H[i2][k]*fx*(1-fz)+H[i][k2]*(1-fx)*fz+H[i2][k2]*fx*fz};
+const spawnPos=()=>({x:20+Math.random()*72,z:20+Math.random()*72});
+
+// Oyun değişkenleri
+let P=null,bots=[],chests=[],BOMBS=[],state='menu',MODE='br',SELMODE='br',T=0,kills=0,deaths=0,fire=false,cool=0,rel=0,rec=0,fd=0,hf=0,mT=0,trT=0,gcd=0,jumpReq=false,locked=false,zoom=false,crOpen=false,AC=null,DM_TARGET=15,DM_TIME=300,DM_resp=0,DM_dead=false,duo=null,drive=null,dayT=0,shopOpen=false;
+const keys={},rc=new THREE.Raycaster();rc.far=80;
+const msg=t=>{$('msg').textContent=t;mT=2};
+
+// Basit harita ve oyuncu
+function createGround(){const g=new THREE.PlaneGeometry(N-1,N-1,20,20);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x4a6a3a}));m.receiveShadow=true;m.position.set(C5,WL,C5);scene.add(m)}
+createGround();
+
+// Multiplayer değişkenleri
+let ws=null,myId=null,ROOM_CODE='',PLAYER_NAME='Asker';
+let remotePlayers=new Map(),serverBots=new Map(),botModels=new Map();
+let lastPos=0,lastPing=0,pingMs=0;
+
+// Lobi mantığı
+function showLobby(){if(state!=='menu')return;state='lobby';$('menu').style.display='none';$('lobby').style.display='flex'}
+function hideLobby(){$('lobby').style.display='none';if(state==='lobby')state='menu';$('menu').style.display='flex'}
+
+// WebSocket bağlantısı
+function ensureWS(){
+ return new Promise((resolve,reject)=>{
+  if(ws&&ws.readyState===WebSocket.OPEN){resolve();return}
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  ws=new WebSocket(proto+'//'+location.host);
+  ws.onopen=()=>{resolve()};
+  ws.onmessage=(e)=>{try{handleMsg(JSON.parse(e.data))}catch(err){console.warn(err)}};
+  ws.onclose=()=>{console.warn('WS kapandı');setTimeout(ensureWS,3000)};
+  ws.onerror=(e)=>{reject(e)};
+ });
+}
+
+function handleMsg(m){
+ switch(m.type){
+  case 'room_created':
+  case 'room_joined':
+   myId=m.yourId;ROOM_CODE=m.code;
+   if(m.type==='room_joined')remotePlayers.clear();
+   m.players.forEach(p=>{if(p.id!==myId){remotePlayers.set(p.id,p);createRemotePlayer(p)}});
+   serverBots.clear();botModels.forEach(x=>scene.remove(x));botModels.clear();
+   if(m.bots)m.bots.forEach(b=>{serverBots.set(b.id,b);createServerBot(b)});
+   $('lobbyCodeTxt').textContent=m.code;
+   updateLobby();
+   showLobby();
+   break;
+  case 'player_join':
+   remotePlayers.set(m.id,m);createRemotePlayer(m);updateLobby();break;
+  case 'player_leave':
+   if(remotePlayers.has(m.id)){const p=remotePlayers.get(m.id);if(p.model)scene.remove(p.model);remotePlayers.delete(m.id);updateLobby()}break;
+  case 'pos':
+   if(remotePlayers.has(m.id)){const p=remotePlayers.get(m.id);p.tx=m.x;p.ty=m.y;p.tz=m.z;p.tyaw=m.yaw}break;
+  case 'bots':
+   serverBots.clear();botModels.forEach(x=>scene.remove(x));botModels.clear();
+   (m.bots||[]).forEach(b=>{serverBots.set(b.id,b);createServerBot(b)});
+   updateLobby();break;
+  case 'map': if($('lobbyMap'))$('lobbyMap').value=m.map;break;
+  case 'mode': if($('lobbyMode'))$('lobbyMode').value=m.mode;break;
+  case 'game_start':
+   $('lobby').style.display='none';state='play';
+   if(m.map==='col')scene.background=new THREE.Color(0xf5e6c8);
+   else if(m.map==='kar')scene.background=new THREE.Color(0xe8f0ff);
+   else scene.background=new THREE.Color(0xcfe0ea);
+   if(!P)P=createPlayer();
+   msg('Oyun başladı! Harita: '+m.map+' Mod: '+m.mode);
+   break;
+  case 'error': msg('⚠ '+m.msg);break;
+  case 'chat': feed((m.name||'')+': '+m.text);break;
+  case 'pong': pingMs=Math.round(performance.now()-m.t);break;
+ }
+}
+
+function updateLobby(){
+ if(state!=='lobby')return;
+ const list=$('lobbyPlayers');if(!list)return;
+ let h='<div class="me">🟢 '+(PLAYER_NAME||'Sen')+'</div>';
+ for(const p of remotePlayers.values())h+='<div>👤 '+p.name+'</div>';
+ if(serverBots.size)h+='<div style="color:#c77dff">🤖 '+serverBots.size+' bot</div>';
+ list.innerHTML=h;
+}
+
+function createRemotePlayer(p){
+ if(p.model)return;
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.5,1.2,.3),MC(0x4a6a8a));body.position.y=1;body.castShadow=true;
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,.3),MC(0xf1c27d));head.position.y=1.75;
+ g.add(body,head);g.position.set(p.x||56,p.y||6,p.z||56);scene.add(g);p.model=g;
+ p.tx=p.x;p.ty=p.y;p.tz=p.z;p.tyaw=p.yaw||0;
+}
+function createServerBot(b){
+ if(botModels.has(b.id))return;
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.5,1.2,.3),MC(0x8a2a2a));body.position.y=1;body.castShadow=true;
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,.3),MC(0xd9a066));head.position.y=1.75;
+ g.add(body,head);g.position.set(b.x,b.y,b.z);scene.add(g);botModels.set(b.id,g);
+ b.tx=b.x;b.ty=b.y;b.tz=b.z;
+}
+
+function createPlayer(){return{x:56,y:6,z:56,yaw:0,pitch:0,hp:100,armor:0,w:0,own:[true,false,false,false,false,false],mag:[15,0,0,0,0,1],res:[45,0,0,0,0,0],wood:0,stone:0,g:true}}
+function feed(t){console.log('[FEED]',t)}
+
+// Lobi butonları
+$('mpCreateBtn').onclick=async()=>{
+ const name=($('mpNameIn').value||'Asker').slice(0,16);
+ PLAYER_NAME=name;$('mpJoinO').style.display='none';
+ try{await ensureWS();ws.send(JSON.stringify({type:'create_room',name}))}catch(e){msg('Sunucuya bağlanılamadı');$('mpJoinO').style.display='flex'}
+};
+$('mpJoinBtn').onclick=async()=>{
+ const code=($('mpRoomIn').value||'').toUpperCase().trim();
+ const name=($('mpNameIn').value||'Asker').slice(0,16);
+ if(!code){msg('Oda kodu gir');return}
+ PLAYER_NAME=name;$('mpJoinO').style.display='none';
+ try{await ensureWS();ws.send(JSON.stringify({type:'join_room',code,name}))}catch(e){msg('Sunucuya bağlanılamadı');$('mpJoinO').style.display='flex'}
+};
+$('mpJoinClose').onclick=()=>{$('mpJoinO').style.display='none'};
+$('lobbyCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('lobbyCodeTxt').textContent).catch(()=>{});msg('Kod kopyalandı')};
+$('lobbyBotAdd').onclick=()=>{if(ws&&ws.readyState===WebSocket.OPEN){ws.send(JSON.stringify({type:'bot_add',count:5}));msg('+5 bot eklendi')}};
+$('lobbyBotClear').onclick=()=>{if(ws&&ws.readyState===WebSocket.OPEN){ws.send(JSON.stringify({type:'bot_clear'}));msg('Botlar silindi')}};
+$('lobbyMap').onchange=e=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'set_map',map:e.target.value}))};
+$('lobbyMode').onchange=e=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'set_mode',mode:e.target.value}))};
+$('lobbyStart').onclick=()=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'start_game'}))};
+$('lobbyExit').onclick=()=>{if(ws)ws.close();ws=null;myId=null;remotePlayers.clear();serverBots.clear();botModels.forEach(x=>scene.remove(x));botModels.clear();hideLobby()};
+
+// Menü butonları
+$('mStartBig').onclick=()=>{
+ if(SELMODE==='mp'){$('mpJoinO').style.display='flex';return}
+ state='play';P=createPlayer();$('menu').style.display='none';msg('Tek kişilik mod: '+SELMODE);
+};
+document.querySelectorAll('.mcard').forEach(c=>{c.onclick=()=>{SELMODE=c.dataset.mode;document.querySelectorAll('.mcard').forEach(x=>x.style.boxShadow='');c.style.boxShadow='0 0 0 2px #f5c542,0 8px 28px #000a'}});
+$('mSet').onclick=()=>$('setO').style.display='flex';
+$('setClose').onclick=()=>$('setO').style.display='none';
+
+// Loop
+function loop(now){
+ requestAnimationFrame(loop);
+ const dt=Math.min(.05,(now-(loop.last||now))/1000);loop.last=now;
+ if(state==='play'&&P){
+  if(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD){
+   const sp=4.5*dt;
+   if(keys.KeyW)P.z-=sp;if(keys.KeyS)P.z+=sp;if(keys.KeyA)P.x-=sp;if(keys.KeyD)P.x+=sp;
+  }
+  P.y=gh(P.x,P.z);
+  cam.position.set(P.x,P.y+1.6,P.z);cam.rotation.y=P.yaw;cam.rotation.x=P.pitch;
+  if(ws&&ws.readyState===WebSocket.OPEN&&myId){
+   if(now-lastPos>50){lastPos=now;ws.send(JSON.stringify({type:'pos',x:P.x,y:P.y,z:P.z,yaw:P.yaw,pitch:P.pitch}))}
+   if(now-lastPing>2000){lastPing=now;ws.send(JSON.stringify({type:'ping',t:performance.now()}))}
+  }
+  for(const p of remotePlayers.values()){if(p.model&&p.tx!==undefined){p.model.position.x+=(p.tx-p.model.position.x)*Math.min(1,dt*10);p.model.position.y+=(p.ty-p.model.position.y)*Math.min(1,dt*10);p.model.position.z+=(p.tz-p.model.position.z)*Math.min(1,dt*10);p.model.rotation.y=p.tyaw||0}}
+  for(const b of serverBots.values()){const m=botModels.get(b.id);if(m&&b.x!==undefined){m.position.x+=(b.x-m.position.x)*Math.min(1,dt*10);m.position.y+=(b.y-m.position.y)*Math.min(1,dt*10);m.position.z+=(b.z-m.position.z)*Math.min(1,dt*10);m.rotation.y=b.yaw||0}}
+ }else{const a=now/7000;cam.position.set(N/2+Math.cos(a)*70,34,N/2+Math.sin(a)*70);cam.lookAt(N/2,4,N/2)}
+ R.render(scene,cam);
+}
+requestAnimationFrame(loop);
+
+// Klavye
+addEventListener('keydown',e=>{keys[e.code]=1});
+addEventListener('keyup',e=>{keys[e.code]=0});
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+$('menu').style.display='flex';
+</script></body></html>
