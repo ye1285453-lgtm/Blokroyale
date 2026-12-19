@@ -11,9 +11,7 @@ function getRoom(code) {
     rooms.set(code, {
       code,
       phase: 'lobby', // 'lobby' | 'playing'
-      matchId: null,
       mode: 'br',
-      spawn: { x: 56, z: 56 },
       players: new Map()
     });
   }
@@ -24,7 +22,6 @@ function serializeRoom(room) {
   return {
     code: room.code,
     phase: room.phase,
-    matchId: room.matchId,
     mode: room.mode,
     players: Array.from(room.players.values()).map((p) => ({
       id: p.id,
@@ -41,6 +38,41 @@ function sendToRoom(room, payload, excludeId = null) {
     if (p.id !== excludeId && p.ws.readyState === WebSocket.OPEN) {
       p.ws.send(raw);
     }
+  }
+}
+
+function checkLastSurvivorWin(room, killerId = null) {
+  if (room.phase !== 'playing') return;
+  const alivePlayers = Array.from(room.players.values()).filter((p) => p.alive !== false);
+  if (room.players.size >= 2 && alivePlayers.length === 1) {
+    const winner = alivePlayers[0];
+    room.phase = 'lobby';
+    for (const p of room.players.values()) {
+      p.ready = false;
+      p.alive = true;
+    }
+    if (winner.ws.readyState === WebSocket.OPEN) {
+      winner.ws.send(JSON.stringify({
+        type: 'match_win',
+        room: serializeRoom(room),
+        winnerId: winner.id,
+        winnerName: winner.name
+      }));
+    }
+    sendToRoom(room, {
+      type: 'lobby_update',
+      room: serializeRoom(room)
+    }, winner.id);
+  } else if (alivePlayers.length === 0) {
+    room.phase = 'lobby';
+    for (const p of room.players.values()) {
+      p.ready = false;
+      p.alive = true;
+    }
+    sendToRoom(room, {
+      type: 'lobby_update',
+      room: serializeRoom(room)
+    });
   }
 }
 
@@ -79,6 +111,7 @@ wss.on('connection', (ws) => {
       rooms.delete(room.code);
     } else {
       sendToRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+      checkLastSurvivorWin(room, null);
     }
   }
 
@@ -98,6 +131,7 @@ wss.on('connection', (ws) => {
         .replace(/[^A-Z0-9-]/g, '')
         .slice(0, 12);
       const name = String(data.name || 'Asker').trim().slice(0, 16) || 'Asker';
+      const mode = ['br', 'dm', '1v1'].includes(data.mode) ? data.mode : 'br';
 
       if (!code) {
         if (ws.readyState === WebSocket.OPEN) {
@@ -107,18 +141,21 @@ wss.on('connection', (ws) => {
       }
 
       const room = getRoom(code);
-      if (data.mode) room.mode = data.mode;
-
+      if (room.players.size === 0) {
+        room.mode = mode;
+      }
+      const idx = room.players.size;
       const playerObj = {
         id,
         name,
         ready: false,
         alive: true,
         ws,
-        x: room.spawn.x,
+        x: 56 + idx * 2.4,
         y: 6,
-        z: room.spawn.z,
-        yaw: 0
+        z: 56,
+        yaw: 0,
+        w: 0
       };
       room.players.set(id, playerObj);
       currentRoom = room;
@@ -132,6 +169,7 @@ wss.on('connection', (ws) => {
           y: p.y,
           z: p.z,
           yaw: p.yaw,
+          w: p.w || 0,
           alive: p.alive !== false
         }));
 
@@ -153,6 +191,7 @@ wss.on('connection', (ws) => {
         y: playerObj.y,
         z: playerObj.z,
         yaw: 0,
+        w: 0,
         alive: true
       }, id);
       return;
@@ -167,13 +206,11 @@ wss.on('connection', (ws) => {
     } else if (data.type === 'start_match') {
       if (currentRoom.players.size < 1) return;
       currentRoom.phase = 'playing';
-      currentRoom.matchId = Math.random().toString(36).slice(2, 10);
-      if (data.mode) currentRoom.mode = data.mode;
-
-      const baseX = 56 + (Math.random() * 4 - 2);
-      const baseZ = 56 + (Math.random() * 4 - 2);
-      currentRoom.spawn = { x: baseX, z: baseZ };
-
+      if (['br', 'dm', '1v1'].includes(data.mode)) {
+        currentRoom.mode = data.mode;
+      }
+      const baseX = 56;
+      const baseZ = 56;
       let idx = 0;
       for (const p of currentRoom.players.values()) {
         p.ready = false;
@@ -184,21 +221,20 @@ wss.on('connection', (ws) => {
         p.yaw = 0;
         idx++;
       }
-
       sendToRoom(currentRoom, {
         type: 'match_start',
-        matchId: currentRoom.matchId,
         mode: currentRoom.mode,
         room: serializeRoom(currentRoom),
-        spawn: currentRoom.spawn
+        spawn: { x: baseX, z: baseZ }
       });
     } else if (data.type === 'state') {
       const me = currentRoom.players.get(id);
       if (!me || me.alive === false) return;
-      me.x = Number(data.x) || currentRoom.spawn.x;
+      me.x = Number(data.x) || 56;
       me.y = Number(data.y) || 6;
-      me.z = Number(data.z) || currentRoom.spawn.z;
+      me.z = Number(data.z) || 56;
       me.yaw = Number(data.yaw) || 0;
+      me.w = Number(data.w) || 0;
       sendToRoom(currentRoom, {
         type: 'state',
         id,
@@ -206,7 +242,8 @@ wss.on('connection', (ws) => {
         x: me.x,
         y: me.y,
         z: me.z,
-        yaw: me.yaw
+        yaw: me.yaw,
+        w: me.w
       }, id);
     } else if (data.type === 'hit') {
       const attacker = currentRoom.players.get(id);
@@ -243,11 +280,8 @@ wss.on('connection', (ws) => {
         }));
       }
 
-      const aliveCount = Array.from(currentRoom.players.values()).filter((p) => p.alive !== false).length;
-      if (aliveCount === 0) {
-        currentRoom.phase = 'lobby';
-      }
       sendToRoom(currentRoom, { type: 'lobby_update', room: serializeRoom(currentRoom) });
+      checkLastSurvivorWin(currentRoom, id);
     } else if (data.type === 'leave_lobby') {
       leaveCurrentRoom();
       if (ws.readyState === WebSocket.OPEN) {
