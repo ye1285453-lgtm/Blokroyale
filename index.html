@@ -111,8 +111,6 @@ body.t .btn{display:flex}
 .shopItem b{font-size:13px}
 .shopItem small{font-size:11px;color:#7be05f;font-weight:700}
 #shopO .close{margin-top:10px;align-self:center;padding:8px 24px;border:0;border-radius:8px;background:#ffffff20;color:#fff;cursor:pointer;font-size:13px}
-
-/* === LOBİ EKRANI === */
 #lobbyO{position:fixed;inset:0;background:linear-gradient(160deg,#09120c 0%,#132418 55%,#1d3423 100%);display:none;align-items:center;justify-content:center;z-index:45;padding:16px;overflow:auto}
 .lobbyBox{background:#0c170f;border:2px solid #5cc84a88;border-radius:16px;padding:20px;width:min(440px,95vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 42px #000c}
 .lobbyBox h2{margin:0;font-size:22px;color:#7be05f}
@@ -320,7 +318,6 @@ function noiseSnd(d,v=.1,filt=800){try{if(!SET.snd||!AC)return;const n=AC.create
 function gunSnd(wi){if(!SET.snd||!AC)return;if(wi===0){snd(420,.08,.07,'square',.3);noiseSnd(.08,.08,1200)}else if(wi===1){snd(680,.05,.06,'sawtooth',.4);noiseSnd(.05,.07,1800)}else if(wi===2){snd(340,.12,.09,'square',.25);noiseSnd(.12,.1,900)}else if(wi===3){snd(180,.22,.12,'sawtooth',.2);noiseSnd(.22,.14,700)}else if(wi===4){snd(900,.28,.13,'sawtooth',.15);noiseSnd(.28,.15,1500)}else{snd(260,.06,.05,'triangle',.5)}}
 function addXP(n){XP.xp+=n;let up=false;while(XP.xp>=xpForLvl(XP.lvl)){XP.xp-=xpForLvl(XP.lvl);XP.lvl++;up=true}saveXP();if(up){msg('🎉 Seviye '+XP.lvl+'!');snd(700,.2,.1,'sine');snd(900,.3,.1,'sine');if(P){P.res[P.w]+=W[P.w].m*2;P.bombs++;P.hp=Math.min(100,P.hp+25)}}}
 
-// === LOBİ VE ÇOK OYUNCULU WEBSOCKET ===
 let mpWs=null,mpId=null,mpRoomCode='',mpInRoom=false,mpInMatch=false;
 const mpAvatars=new Map();
 
@@ -345,6 +342,7 @@ function syncRemoteModel(p){
   m.position.set(p.x,gy,p.z);
  }
  if(typeof p.yaw==='number')m.rotation.y=p.yaw;
+ m.visible=true;
  return m;
 }
 function clearRemoteModels(){
@@ -405,7 +403,7 @@ function connectMpLobby(){
    mpInMatch=true;
    $('lobbyO').style.display='none';
    $('ov').style.display='none';
-   launchSingleOrMpMatch(MODE,{fromLobby:true});
+   launchSingleOrMpMatch(MODE,d.spawn);
   }else if(d.type==='return_lobby'){
    mpInMatch=false;state='lobby';fire=false;zoom=false;crOpen=false;$('cr').style.display='none';closeShop();
    if(document.exitPointerLock)document.exitPointerLock();
@@ -588,12 +586,14 @@ function openShop(){if(state!=='play')return;shopOpen=true;$('shopO').style.disp
 function closeShop(){shopOpen=false;$('shopO').style.display='none'}
 $('shopClose').onclick=closeShop;
 
-function reset(mode){
+function reset(mode,fixedSpawn){
  MODE=mode||'br';
  bots.forEach(b=>{scene.remove(b.g);if(b._farModel)scene.remove(b._farModel)});chests.forEach(c=>scene.remove(c.m));BOMBS.forEach(b=>scene.remove(b.m));bots=[];chests=[];BOMBS.length=0;drive=null;duo=null;closeShop();
  _partsDirty=true;
  MONEY=0;saveMoney();
- const[x,z]=spawn();
+ let x,z;
+ if(fixedSpawn&&typeof fixedSpawn.x==='number'&&typeof fixedSpawn.z==='number'){x=fixedSpawn.x;z=fixedSpawn.z}
+ else{[x,z]=spawn()}
  P={x,z,y:gh(x,z),vy:0,hp:100,armor:0,bombs:1,w:0,own:[true,false,false,false,false,false],mag:[15,0,0,0,0,1],res:[45,0,0,0,0,0],wood:0,stone:0,yaw:Math.random()*6.28,pitch:0,g:true,by:''};
  T=0;kills=0;deaths=0;DM_resp=0;DM_dead=false;rel=0;cool=0;zoom=false;crOpen=false;$('cr').style.display='none';equip(0);
  Z.r=85;zm.visible=true;
@@ -775,7 +775,7 @@ function hud(){
 }
 function endGame(win){
  if(state!=='play')return;
- state='end';fire=false;zoom=false;crOpen=false;drive=null;closeShop();$('cr').style.display='none';cam.fov=SET.fov;cam.updateProjectionMatrix();if(document.exitPointerLock)document.exitPointerLock();gun.visible=false;
+ state='end';mpInMatch=false;fire=false;zoom=false;crOpen=false;drive=null;closeShop();$('cr').style.display='none';cam.fov=SET.fov;cam.updateProjectionMatrix();if(document.exitPointerLock)document.exitPointerLock();gun.visible=false;
  STATS.games++;if(kills>STATS.bestKills)STATS.bestKills=kills;if(T>STATS.bestTime)STATS.bestTime=T|0;if(win)STATS.wins++;saveStats();saveTask();
  const t=win?(MODE==='dm'?'🏆 ÖLÜM MAÇI KAZANILDI!':MODE==='1v1'?'🏆 TEK BİRE BİR KAZANILDI!':MODE==='duo'?'🏆 DUO KAZANDI!':'🏆 KAZANDIN!'):'💀 Elendin';
  $('ov').querySelector('h1').textContent=t;
@@ -813,14 +813,14 @@ function goFullscreen(){
  setTimeout(()=>{resizeRenderer()},150);
  setTimeout(()=>{resizeRenderer()},500);
 }
-function launchSingleOrMpMatch(mode){
+function launchSingleOrMpMatch(mode,fixedSpawn){
  if(touch)goFullscreen();
  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
- reset(mode);state='play';gun.visible=true;$('menu').style.display='none';$('lobbyO').style.display='none';$('ov').style.display='none';
+ reset(mode,fixedSpawn);state='play';gun.visible=true;$('menu').style.display='none';$('lobbyO').style.display='none';$('ov').style.display='none';
  if(!touch&&cv.requestPointerLock){try{cv.requestPointerLock()}catch(_){}}
 }
 function startGame(mode){
- launchSingleOrMpMatch(mode);
+ launchSingleOrMpMatch(mode,null);
 }
 function toMenu(){
  state='menu';$('menu').style.display='flex';$('lobbyO').style.display='none';if(document.exitPointerLock)document.exitPointerLock();gun.visible=false;closeShop();for(const b of bots){scene.remove(b.g);if(b._farModel)scene.remove(b._farModel)}bots=[];_partsDirty=true;
@@ -896,7 +896,7 @@ function loop(now){
   if(DM_dead){DM_resp-=dt;if(DM_resp<=0)respawnDM()}
   _targets=[P,...bots];
   updP(dt);for(const b of[...bots])if(!b.dead)updBot(b,dt);
-  if(mpInRoom&&mpWs&&mpWs.readyState===WebSocket.OPEN&&now-lastMpSync>100){
+  if(mpInRoom&&mpInMatch&&mpWs&&mpWs.readyState===WebSocket.OPEN&&now-lastMpSync>50){
    lastMpSync=now;
    mpWs.send(JSON.stringify({type:'state',x:P.x,y:P.y,z:P.z,yaw:P.yaw}));
   }
