@@ -729,57 +729,67 @@ function openCaseWithAnimation(caseId){
  $('caseAnimClose').disabled=true;
  $('caseAnimModal').style.display='flex';
 
- const totalTiles=38;
- const winIndex=31;
- const winSkin=pickWeightedSkin(cDef);
- const tiles=[];
- for(let i=0;i<totalTiles;i++){
-  tiles.push(i===winIndex?winSkin:pickWeightedSkin(cDef));
- }
-
- const track=$('spinnerTrack');
- track.style.transition='none';
- track.style.transform='translateX(0px)';
- track.innerHTML=tiles.map((sk,idx)=>'<div class="spinTile" data-idx="'+idx+'" style="border-color:'+sk.hex+'">'+
-  '<div class="swatch" style="background:'+sk.hex+'"></div>'+
-  '<b>'+sk.name+'</b>'+
-  '<small style="color:'+sk.hex+'">'+sk.rarity+'</small>'+
- '</div>').join('');
-
- const tileStep=124;
- const stageW=$('.spinnerStage').clientWidth||480;
- const targetX=Math.max(0,(winIndex*tileStep)-(stageW/2)+(116/2));
-
- snd(520,.08,.07,'triangle',1.25);
- requestAnimationFrame(()=>{
-  requestAnimationFrame(()=>{
-   track.style.transition='transform 3.4s cubic-bezier(0.12, 0.85, 0.2, 1)';
-   track.style.transform='translateX(-'+targetX+'px)';
-  });
- });
-
- setTimeout(()=>{
-  const winTile=track.querySelector('.spinTile[data-idx="'+winIndex+'"]');
-  if(winTile)winTile.classList.add('winner');
-  const alreadyOwned=SKIN_STATE.owned.includes(winSkin.id);
-  if(!alreadyOwned){
-   SKIN_STATE.owned.push(winSkin.id);
-   saveSkins();
-   snd(880,.18,.1,'sine',1.35);
-   $('caseResultBox').innerHTML='<span class="rarityTag r-'+winSkin.rarity+'">'+winSkin.rarity+'</span><br><b style="color:#7be05f">YENİ SKİN KAZANDIN: '+winSkin.name+'!</b>';
-  }else{
-   const refund=15;
-   MONEY+=refund;saveMoney();
-   snd(620,.12,.08,'triangle',1.1);
-   $('caseResultBox').innerHTML='<span class="rarityTag r-'+winSkin.rarity+'">'+winSkin.rarity+'</span><br><b>'+winSkin.name+'</b> zaten sende var · <span style="color:#ffd84a">+'+refund+'💰 iade</span>';
+ try{
+  const totalTiles=38;
+  const winIndex=31;
+  const winSkin=pickWeightedSkin(cDef);
+  const tiles=[];
+  for(let i=0;i<totalTiles;i++){
+   tiles.push(i===winIndex?winSkin:pickWeightedSkin(cDef));
   }
-  updateMenuBadges();
-  renderMarket();
-  renderSkins();
-  applyWeaponSkinVisual(P.w);
+
+  const track=$('spinnerTrack');
+  track.style.transition='none';
+  track.style.transform='translateX(0px)';
+  track.innerHTML=tiles.map((sk,idx)=>'<div class="spinTile" data-idx="'+idx+'" style="border-color:'+sk.hex+'">'+
+   '<div class="swatch" style="background:'+sk.hex+'"></div>'+
+   '<b>'+sk.name+'</b>'+
+   '<small style="color:'+sk.hex+'">'+sk.rarity+'</small>'+
+  '</div>').join('');
+
+  const tileStep=124;
+  const stageEl=document.querySelector('.spinnerStage');
+  const stageW=(stageEl&&stageEl.clientWidth)||480;
+  const targetX=Math.max(0,(winIndex*tileStep)-(stageW/2)+(116/2));
+
+  snd(520,.08,.07,'triangle',1.25);
+  requestAnimationFrame(()=>{
+   requestAnimationFrame(()=>{
+    track.style.transition='transform 3.4s cubic-bezier(0.12, 0.85, 0.2, 1)';
+    track.style.transform='translateX(-'+targetX+'px)';
+   });
+  });
+
+  setTimeout(()=>{
+   try{
+    const winTile=track.querySelector('.spinTile[data-idx="'+winIndex+'"]');
+    if(winTile)winTile.classList.add('winner');
+    const alreadyOwned=SKIN_STATE.owned.includes(winSkin.id);
+    if(!alreadyOwned){
+     SKIN_STATE.owned.push(winSkin.id);
+     saveSkins();
+     snd(880,.18,.1,'sine',1.35);
+     $('caseResultBox').innerHTML='<span class="rarityTag r-'+winSkin.rarity+'">'+winSkin.rarity+'</span><br><b style="color:#7be05f">YENİ SKİN KAZANDIN: '+winSkin.name+'!</b>';
+    }else{
+     const refund=15;
+     MONEY+=refund;saveMoney();
+     snd(620,.12,.08,'triangle',1.1);
+     $('caseResultBox').innerHTML='<span class="rarityTag r-'+winSkin.rarity+'">'+winSkin.rarity+'</span><br><b>'+winSkin.name+'</b> zaten sende var · <span style="color:#ffd84a">+'+refund+'💰 iade</span>';
+    }
+    updateMenuBadges();
+    renderMarket();
+    renderSkins();
+    applyWeaponSkinVisual(P.w);
+   }finally{
+    $('caseAnimClose').disabled=false;
+    caseSpinning=false;
+   }
+  },3480);
+ }catch(err){
+  $('caseResultBox').innerHTML='<span style="color:#ff6b6b">Açılış sırasında hata oluştu.</span>';
   $('caseAnimClose').disabled=false;
   caseSpinning=false;
- },3480);
+ }
 }
 
 function renderMarket(){
