@@ -142,13 +142,15 @@ body.t .btn{display:flex}
 .caseCard.doom{border-color:#ff3b5c99;background:#ff3b5c18}
 .caseCard b{font-size:14px;display:block}
 .caseCard small{font-size:11px;color:#ffffffb8;display:block}
+.caseArtBanner{height:58px;border-radius:9px;border:1px solid #ffffff2b;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:26px;background:linear-gradient(135deg,#1d2b22,#0f1712)}
+.caseArtBadge{font-size:10px;font-weight:900;padding:3px 7px;border-radius:999px;background:#0008;color:#ffd84a;border:1px solid #ffffff30}
 .caseOpenBtn{border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;cursor:pointer;background:linear-gradient(90deg,#f5c542,#ff8a00);color:#1a1206;width:100%}
 .caseOpenBtn:disabled{opacity:.4;cursor:not-allowed}
 .shopGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px;width:min(680px,96vw)}
-.shopItem{display:flex;justify-content:space-between;align-items:center;background:#ffffff0d;border:1px solid #ffffff22;border-radius:9px;padding:9px 12px;cursor:pointer}
+.shopItem{display:flex;justify-content:space-between;align-items:center;background:#ffffff0d;border:1px solid #ffffff22;border-radius:9px;padding:9px 12px;cursor:pointer;gap:8px}
 .shopItem.no{opacity:.42;cursor:not-allowed}
-.shopItem b{font-size:13px}
-.shopItem small{font-size:11px;color:#7be05f;font-weight:800}
+.shopItem b{font-size:13px;display:block}
+.shopItem small{font-size:11px;color:#7be05f;font-weight:800;white-space:nowrap}
 
 #caseAnimModal{position:fixed;inset:0;background:#05070af2;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:50;padding:16px;text-align:center}
 .spinnerStage{position:relative;width:min(540px,94vw);height:124px;overflow:hidden;border-radius:14px;border:2px solid #f5c542;background:#090e0b;box-shadow:0 0 35px #000}
@@ -904,20 +906,20 @@ function cyc(){for(let k=1;k<=6;k++){const i=(P.w+k)%6;if(P.own[i]){equip(i);ret
 const KF=[];function feed(t){KF.unshift({t,l:5});if(KF.length>5)KF.pop()}
 
 const CASES=[
- {id:'std',name:'📦 Standart Sandık',price:45,desc:'Tüm nadirliklerden karışık silah deseni düşer.',mult:{Standart:1.3,Nadir:1.0,Destansı:0.7,Efsanevi:0.35,'Kıyamet':0.1}},
- {id:'op',name:'🧰 Operasyon Kasası',price:85,desc:'Nadir ve Destansı desen şansı yüksektir.',mult:{Standart:0.6,Nadir:1.3,Destansı:1.5,Efsanevi:0.9,'Kıyamet':0.35}},
- {id:'doom',name:'🔥 Kıyamet Kutusu',price:140,desc:'Efsanevi ve Kıyamet desenler için özel kutu.',mult:{Standart:0.2,Nadir:0.7,Destansı:1.4,Efsanevi:2.2,'Kıyamet':2.5}}
+ {id:'std',icon:'📦',badge:'STANDART',title:'Standart Sandık',price:45,desc:'Standart Sandık · Tüm nadirliklerden desen çıkar.',mult:{Standart:1.3,Nadir:1.0,Destansı:0.7,Efsanevi:0.35,'Kıyamet':0.1}},
+ {id:'op',icon:'🧰',badge:'OPERASYON',title:'Operasyon Kasası',price:85,desc:'Operasyon Kasası · Nadir ve Destansı desen şansı.',mult:{Standart:0.6,Nadir:1.3,Destansı:1.5,Efsanevi:0.9,'Kıyamet':0.35}},
+ {id:'doom',icon:'🔥',badge:'KIYAMET',title:'Kıyamet Kutusu',price:140,desc:'Kıyamet Kutusu · Efsanevi ve Kıyamet desen şansı.',mult:{Standart:0.2,Nadir:0.7,Destansı:1.4,Efsanevi:2.2,'Kıyamet':2.5}}
 ];
 const SHOP_ITEMS=[
- {n:'SMG Vector',p:30,f:()=>give(1)},
- {n:'AKM',p:60,f:()=>give(2)},
- {n:'Pompalı S12',p:50,f:()=>give(3)},
- {n:'Kar98',p:100,f:()=>give(4)},
- {n:'Bıçak',p:15,f:()=>give(5)},
- {n:'Mermi +60',p:10,f:()=>P.res[P.w]+=60},
- {n:'Can +40',p:15,f:()=>P.hp=Math.min(100,P.hp+40)},
- {n:'Zırh +40',p:18,f:()=>P.armor=Math.min(100,P.armor+40)},
- {n:'Bomba x2',p:12,f:()=>P.bombs+=2}
+ {id:'vec',icon:'🔫',title:'SMG Vector',desc:'SMG Vector · Seri ateş SMG',p:30,f:()=>give(1)},
+ {id:'akm',icon:'🔫',title:'AKM',desc:'AKM · Yüksek hasarlı taarruz tüfeği',p:60,f:()=>give(2)},
+ {id:'s12',icon:'🔫',title:'Pompalı S12',desc:'Pompalı S12 · Yakın mesafe saçma',p:50,f:()=>give(3)},
+ {id:'k98',icon:'🎯',title:'Kar98',desc:'Kar98 · Uzun menzil keskin nişancı',p:100,f:()=>give(4)},
+ {id:'kni',icon:'🗡️',title:'Bıçak',desc:'Bıçak · Yakın saldırı silahı',p:15,f:()=>give(5)},
+ {id:'amm',icon:'🔋',title:'Mermi +60',desc:'Mermi +60 · Aktif silaha yedek cephane',p:10,f:()=>P.res[P.w]+=60},
+ {id:'hp',icon:'❤️',title:'Can +40',desc:'Can +40 · Sağlık puanını artırır',p:15,f:()=>P.hp=Math.min(100,P.hp+40)},
+ {id:'arm',icon:'🛡️',title:'Zırh +40',desc:'Zırh +40 · Hasarı emer',p:18,f:()=>P.armor=Math.min(100,P.armor+40)},
+ {id:'bmb',icon:'💣',title:'Bomba x2',desc:'Bomba x2 · 2 adet el bombası ekler',p:12,f:()=>P.bombs+=2}
 ];
 
 function pickWeightedSkin(caseDef){
@@ -939,7 +941,7 @@ function openCaseWithAnimation(caseId){
  MONEY-=cDef.price;saveMoney();updateMenuBadges();renderMarket();
 
  caseSpinning=true;
- $('caseAnimTitle').textContent=cDef.name+' AÇILIYOR...';
+ $('caseAnimTitle').textContent=cDef.icon+' '+cDef.title+' AÇILIYOR...';
  $('caseResultBox').innerHTML='<span style="color:#ffd84a">Şerit dönüyor...</span>';
  $('caseAnimClose').disabled=true;
  $('caseAnimModal').style.display='flex';
@@ -1010,15 +1012,16 @@ function openCaseWithAnimation(caseId){
 function renderMarket(){
  $('marketMoney').textContent='🪙 '+MONEY;
  $('caseGrid').innerHTML=CASES.map(c=>'<div class="caseCard '+(c.id==='doom'?'doom':c.id==='op'?'epic':'')+'">'+
-  '<div><b>'+c.name+'</b><small>'+c.desc+'</small></div>'+
-  '<button class="caseOpenBtn" data-case="'+c.id+'" '+(MONEY<c.price?'disabled':'')+'>Aç — 🪙'+c.price+'</button>'+
+  '<div class="caseArtBanner"><span>'+c.icon+'</span><span class="caseArtBadge">'+c.badge+'</span></div>'+
+  '<div><b>'+c.title+'</b><small>'+c.desc+'</small></div>'+
+  '<button class="caseOpenBtn" data-case="'+c.id+'" '+(MONEY<c.price?'disabled':'')+'>'+c.icon+' Aç — 🪙'+c.price+'</button>'+
  '</div>').join('');
  $('caseGrid').querySelectorAll('[data-case]').forEach(btn=>btn.onclick=()=>openCaseWithAnimation(btn.dataset.case));
 
- $('shopGrid').innerHTML=SHOP_ITEMS.map((it,i)=>'<div class="shopItem '+(MONEY>=it.p?'':'no')+'" data-si="'+i+'"><b>'+it.n+'</b><small>🪙'+it.p+'</small></div>').join('');
+ $('shopGrid').innerHTML=SHOP_ITEMS.map((it,i)=>'<div class="shopItem '+(MONEY>=it.p?'':'no')+'" data-si="'+i+'"><div><b>'+it.icon+' '+it.title+'</b><small style="color:#ffffffb0;font-weight:600;display:block">'+it.desc+'</small></div><small>🪙'+it.p+'</small></div>').join('');
  $('shopGrid').querySelectorAll('[data-si]').forEach(el=>el.onclick=()=>buyItem(+el.dataset.si));
 }
-function buyItem(i){const it=SHOP_ITEMS[i];if(!it)return;if(MONEY<it.p){msg('Yeterli para yok');return}MONEY-=it.p;saveMoney();it.f();msg('Satın alındı: '+it.n);renderMarket();updateMenuBadges()}
+function buyItem(i){const it=SHOP_ITEMS[i];if(!it)return;if(MONEY<it.p){msg('Yeterli para yok');return}MONEY-=it.p;saveMoney();it.f();msg('Satın alındı: '+it.title);renderMarket();updateMenuBadges()}
 
 let skinFilterWeapon='ALL',skinFilterRarity='ALL',previewSkinId=null;
 function updateSkinPreview(sk){
@@ -1731,7 +1734,7 @@ function loop(now){
   }
   for(let i=BOMBS.length-1;i>=0;i--){
    const b=BOMBS[i];b.t-=dt;b.vy-=18*dt;b.m.position.x+=b.vx*dt;b.m.position.y+=b.vy*dt;b.m.position.z+=b.vz*dt;
-   const gy=gh(b.m.position.x,b.m.position.z);
+   const gy=gh(b.m.position.x,b.m.z);
    if(b.m.position.y<=gy||b.t<=0){
     for(const bot of[...bots]){if(!bot.duo&&Math.hypot(bot.x-b.m.position.x,bot.z-b.m.position.z)<5)hurt(bot,80,true)}
     for(const rm of mpAvatars.values()){if(Math.hypot(rm.position.x-b.m.position.x,rm.position.z-b.m.position.z)<5&&mpWs&&mpWs.readyState===WebSocket.OPEN)mpWs.send(JSON.stringify({type:'hit',targetId:rm.userData.id,dmg:80}))}
