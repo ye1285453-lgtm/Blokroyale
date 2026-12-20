@@ -7,6 +7,7 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 8;
 const rooms = new Map();
+const clientsById = new Map();
 
 function makeId() {
   return crypto.randomBytes(4).toString('hex');
@@ -32,6 +33,7 @@ function serializeRoom(room) {
   for (const [pid, c] of room.clients.entries()) {
     players.push({
       id: pid,
+      playerId: c.playerId || '',
       name: c.name,
       ready: !!c.ready,
       alive: c.alive !== false,
@@ -107,6 +109,17 @@ function removeFromRoom(client, reason = 'leave') {
   broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
 }
 
+function findClientByPlayerId(targetPlayerId) {
+  const norm = String(targetPlayerId || '').trim().toUpperCase();
+  if (!norm) return null;
+  for (const c of clientsById.values()) {
+    if (c && c.ws && c.ws.readyState === 1 && String(c.playerId || '').toUpperCase() === norm) {
+      return c;
+    }
+  }
+  return null;
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -140,6 +153,7 @@ const wss = new WebSocketServer({ server });
 wss.on('connection', (ws) => {
   const client = {
     id: makeId(),
+    playerId: '',
     ws,
     name: 'Asker',
     roomCode: null,
@@ -153,6 +167,7 @@ wss.on('connection', (ws) => {
     w: 0,
     lastTs: 0
   };
+  clientsById.set(client.id, client);
 
   ws.on('message', (raw) => {
     let msg;
@@ -162,6 +177,37 @@ wss.on('connection', (ws) => {
       return;
     }
     if (!msg || typeof msg.type !== 'string') return;
+
+    if (msg.playerId) {
+      const pidClean = String(msg.playerId).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+      if (pidClean) client.playerId = pidClean;
+    }
+    if (msg.name) {
+      client.name = String(msg.name).trim().slice(0, 16) || client.name;
+    }
+
+    if (msg.type === 'invite_friend') {
+      const targetId = String(msg.targetPlayerId || '').trim().toUpperCase();
+      const roomCode = String(msg.room || client.roomCode || 'ODA101')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, '')
+        .slice(0, 12) || 'ODA101';
+      const target = findClientByPlayerId(targetId);
+      if (!target) {
+        sendJson(ws, { type: 'invite_status', ok: false, message: 'Oyuncu şu an çevrimiçi değil veya ID bulunamadı.' });
+        return;
+      }
+      sendJson(target.ws, {
+        type: 'friend_invite',
+        fromName: client.name,
+        fromPlayerId: client.playerId || '',
+        room: roomCode,
+        mode: ['br', 'dm', '1v1'].includes(msg.mode) ? msg.mode : 'br'
+      });
+      sendJson(ws, { type: 'invite_status', ok: true, message: `${target.name} (${targetId}) oyuncusuna davet gönderildi.` });
+      return;
+    }
 
     if (msg.type === 'join_lobby') {
       removeFromRoom(client, 'rejoin');
@@ -203,6 +249,7 @@ wss.on('connection', (ws) => {
         if (pid === client.id) continue;
         peers.push({
           id: pid,
+          playerId: c.playerId || '',
           name: c.name,
           x: c.x,
           y: c.y,
@@ -224,6 +271,7 @@ wss.on('connection', (ws) => {
         {
           type: 'peer_join',
           id: client.id,
+          playerId: client.playerId || '',
           name: client.name,
           x: client.x,
           y: client.y,
@@ -347,8 +395,14 @@ wss.on('connection', (ws) => {
     }
   });
 
-  ws.on('close', () => removeFromRoom(client, 'disconnect'));
-  ws.on('error', () => removeFromRoom(client, 'error'));
+  ws.on('close', () => {
+    clientsById.delete(client.id);
+    removeFromRoom(client, 'disconnect');
+  });
+  ws.on('error', () => {
+    clientsById.delete(client.id);
+    removeFromRoom(client, 'error');
+  });
 });
 
 server.listen(PORT, () => {
