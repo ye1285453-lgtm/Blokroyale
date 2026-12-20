@@ -145,9 +145,12 @@ body.t .btn{display:flex}
 .spinTile.winner{transform:scale(1.07);box-shadow:0 0 22px #f5c542aa}
 #caseResultBox{margin-top:14px;min-height:66px;font-size:15px}
 
+#skinPreviewBox{width:min(720px,96vw);background:#ffffff0d;border:1px solid #ffffff24;border-radius:12px;padding:12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.spLeft{display:flex;align-items:center;gap:12px}
+#spSwatch{width:72px;height:44px;border-radius:8px;border:2px solid #fff5;background:#55585e;transition:box-shadow .2s}
 #skinGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px;width:min(720px,96vw)}
-.skinCard{background:#ffffff0d;border:1px solid #ffffff22;border-radius:11px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px}
-.skinCard.locked{opacity:.52}
+.skinCard{background:#ffffff0d;border:1px solid #ffffff22;border-radius:11px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.skinCard.locked{opacity:.55}
 .skinCard.equipped{border-color:#5cc84a;box-shadow:0 0 14px #5cc84a44;background:#5cc84a18}
 .skinColorBar{height:22px;border-radius:6px;border:1px solid #ffffff35}
 .rarityTag{font-size:10px;font-weight:900;padding:2px 6px;border-radius:5px;display:inline-block;width:fit-content}
@@ -160,15 +163,18 @@ body.t .btn{display:flex}
 .skinEquipBtn.on{background:#5cc84a;color:#052}
 .skinEquipBtn:disabled{background:#ffffff18;color:#aaa;cursor:not-allowed}
 
-#lobbyO{position:fixed;inset:0;background:linear-gradient(160deg,#09120c 0%,#132418 55%,#1d3423 100%);display:none;align-items:center;justify-content:center;z-index:45;padding:16px;overflow:auto}
-.lobbyBox{background:#0c170f;border:2px solid #5cc84a88;border-radius:16px;padding:20px;width:min(450px,95vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 42px #000c}
-.lobbyBox h2{margin:0;font-size:22px;color:#7be05f}
+#lobbyO{position:fixed;inset:0;background:radial-gradient(circle at top,#1c3523 0%,#0c170f 65%,#070d08 100%);display:none;align-items:center;justify-content:center;z-index:45;padding:16px;overflow:auto}
+.lobbyBox{background:#0b150e;border:2px solid #5cc84a88;border-radius:18px;padding:20px;width:min(460px,95vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 16px 44px #000d}
+.lHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #ffffff14;padding-bottom:10px}
+.lobbyBox h2{margin:0;font-size:21px;color:#7be05f}
+.lBadge{background:#5cc84a22;border:1px solid #5cc84a66;color:#9ef086;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px}
 .lobbyBox p{margin:0;font-size:12px;color:#fffb;line-height:1.45}
 .lField{display:flex;flex-direction:column;gap:5px;text-align:left}
 .lField label{font-size:12px;color:#ffd84a;font-weight:700}
 .lField input,.lField select{font:600 14px system-ui;padding:9px 12px;border-radius:8px;border:1px solid #ffffff30;background:#070e09;color:#fff}
-.lRoster{background:#070e09;border:1px solid #ffffff1a;border-radius:10px;padding:10px;min-height:80px;display:flex;flex-direction:column;gap:6px;font-size:13px}
-.lPeer{display:flex;justify-content:space-between;align-items:center;background:#ffffff0c;padding:6px 10px;border-radius:6px;gap:8px}
+.lMetaBar{display:flex;justify-content:space-between;align-items:center;background:#ffffff0a;border:1px solid #ffffff14;border-radius:10px;padding:8px 12px;font-size:12px;gap:8px;flex-wrap:wrap}
+.lRoster{background:#070e09;border:1px solid #ffffff1a;border-radius:10px;padding:10px;min-height:92px;max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.lPeer{display:flex;justify-content:space-between;align-items:center;background:#ffffff0c;padding:7px 10px;border-radius:7px;gap:8px}
 .lKickBtn{border:0;border-radius:6px;background:#c62828;color:#fff;font-size:11px;font-weight:700;padding:4px 8px;cursor:pointer}
 .lAct{display:flex;gap:8px;flex-wrap:wrap}
 .lAct button{font:700 13px system-ui;padding:10px 12px;border:0;border-radius:9px;cursor:pointer;flex:1;min-width:96px}
@@ -232,6 +238,17 @@ body.t .btn{display:flex}
   <h2>🎨 SKİNLERİM (90 DESEN)</h2>
   <div class="secMoney" id="skinCountBadge">0 / 90 Açık</div>
  </div>
+ <div id="skinPreviewBox">
+  <div class="spLeft">
+   <div id="spSwatch"></div>
+   <div>
+    <span id="spRarity" class="rarityTag r-Standart">Standart</span>
+    <b id="spName" style="display:block;font-size:15px;margin-top:3px">Desen Önizleme</b>
+    <small id="spWeapon" style="opacity:.8">Silah: P92</small>
+   </div>
+  </div>
+  <div id="spStatus" style="font-size:12px;color:#ffd84a">Bir desene tıkla veya kuşan</div>
+ </div>
  <div class="tabBar" id="skinWeaponTabs"></div>
  <div class="tabBar" id="skinRarityTabs"></div>
  <div id="skinGrid"></div>
@@ -269,8 +286,11 @@ body.t .btn{display:flex}
 
 <div id="lobbyO">
  <div class="lobbyBox">
-  <h2>🌐 ÇOK OYUNCULU LOBİ</h2>
-  <p>En az 2 oyuncu olmalı ve herkes Hazır olmalıdır. Herkes haritada rastgele yere ışınlanır ve kırmızı nokta görünür.</p>
+  <div class="lHeader">
+   <h2>🌐 ÇOK OYUNCULU LOBİ</h2>
+   <span class="lBadge" id="lCountBadge">0 / 8 Oyuncu</span>
+  </div>
+  <p>En az 2 oyuncu olmalı ve herkes Hazır olmalıdır. Herkes haritada rastgele yere ışınlanır ve haritada kırmızı nokta görünür.</p>
 
   <div id="lConnectView" style="display:flex;flex-direction:column;gap:8px">
    <div class="lField">
@@ -296,8 +316,9 @@ body.t .btn{display:flex}
   </div>
 
   <div id="lRoomView" style="display:none;flex-direction:column;gap:8px">
-   <div style="display:flex;justify-content:space-between;font-size:13px">
+   <div class="lMetaBar">
     <span>Oda: <b id="lCodeLabel">-</b></span>
+    <span>Mod: <b id="lModeLabel">BR</b></span>
     <span>Durum: <b id="lPhaseLabel">Lobide Bekleniyor</b></span>
    </div>
    <div class="lRoster" id="lRosterList"></div>
@@ -764,6 +785,7 @@ function openCaseWithAnimation(caseId){
    try{
     const winTile=track.querySelector('.spinTile[data-idx="'+winIndex+'"]');
     if(winTile)winTile.classList.add('winner');
+    updateSkinPreview(winSkin);
     const alreadyOwned=SKIN_STATE.owned.includes(winSkin.id);
     if(!alreadyOwned){
      SKIN_STATE.owned.push(winSkin.id);
@@ -806,7 +828,20 @@ function renderMarket(){
 function cDefPrice(c){return c.price}
 function buyItem(i){const it=SHOP_ITEMS[i];if(!it)return;if(MONEY<it.p){msg('Yeterli para yok');return}MONEY-=it.p;saveMoney();it.f();msg('Satın alındı: '+it.n);renderMarket();updateMenuBadges()}
 
-let skinFilterWeapon='ALL',skinFilterRarity='ALL';
+let skinFilterWeapon='ALL',skinFilterRarity='ALL',previewSkinId=null;
+function updateSkinPreview(sk){
+ if(!sk)return;
+ previewSkinId=sk.id;
+ const owned=SKIN_STATE.owned.includes(sk.id);
+ const eq=SKIN_STATE.equipped[sk.wi]===sk.id;
+ $('spSwatch').style.background=sk.hex;
+ $('spSwatch').style.boxShadow=sk.emissive&&sk.emissive!==0?'0 0 18px '+sk.hex:'none';
+ $('spRarity').className='rarityTag r-'+sk.rarity;
+ $('spRarity').textContent=sk.rarity;
+ $('spName').textContent=sk.name;
+ $('spWeapon').textContent='Silah: '+sk.weapon;
+ $('spStatus').textContent=eq?'Şu an bu silahta kuşanılı':owned?'Sahip olunan desen — Kuşan butonuna bas':'Kilitli — Market sandıklarından çıkarılır';
+}
 function initSkinTabs(){
  const wTabs=['ALL',...W_NAMES];
  $('skinWeaponTabs').innerHTML=wTabs.map(w=>'<button class="tabBtn '+(skinFilterWeapon===w?'active':'')+'" data-sw="'+w+'">'+(w==='ALL'?'Tüm Silahlar':w)+'</button>').join('');
@@ -823,10 +858,13 @@ function renderSkins(){
   if(skinFilterRarity!=='ALL'&&sk.rarity!==skinFilterRarity)return false;
   return true;
  });
+ const activePreview=ALL_SKINS.find(x=>x.id===previewSkinId)||(list[0]||ALL_SKINS[0]);
+ if(activePreview)updateSkinPreview(activePreview);
+
  $('skinGrid').innerHTML=list.map(sk=>{
   const owned=SKIN_STATE.owned.includes(sk.id);
   const eq=SKIN_STATE.equipped[sk.wi]===sk.id;
-  return '<div class="skinCard '+(owned?'':'locked')+' '+(eq?'equipped':'')+'">'+
+  return '<div class="skinCard '+(owned?'':'locked')+' '+(eq?'equipped':'')+'" data-prev="'+sk.id+'">'+
    '<div class="skinColorBar" style="background:'+sk.hex+'"></div>'+
    '<span class="rarityTag r-'+sk.rarity+'">'+sk.rarity+'</span>'+
    '<b>'+sk.name+'</b>'+
@@ -834,6 +872,17 @@ function renderSkins(){
    '<button class="skinEquipBtn '+(eq?'on':'')+'" data-sk="'+sk.id+'" '+(owned?'':'disabled')+'>'+(eq?'Kuşanıldı (Kaldır)':owned?'Kuşan':'Kilitli')+'</button>'+
   '</div>';
  }).join('');
+ $('skinGrid').querySelectorAll('[data-prev]').forEach(card=>{
+  card.onmouseenter=()=>{
+   const sk=ALL_SKINS.find(x=>x.id===card.dataset.prev);
+   if(sk)updateSkinPreview(sk);
+  };
+  card.onclick=e=>{
+   if(e.target.closest('[data-sk]'))return;
+   const sk=ALL_SKINS.find(x=>x.id===card.dataset.prev);
+   if(sk)updateSkinPreview(sk);
+  };
+ });
  $('skinGrid').querySelectorAll('[data-sk]').forEach(btn=>btn.onclick=()=>{
   const id=btn.dataset.sk;
   const sk=ALL_SKINS.find(x=>x.id===id);
@@ -842,6 +891,7 @@ function renderSkins(){
   else SKIN_STATE.equipped[sk.wi]=id;
   saveSkins();
   applyWeaponSkinVisual(P.w);
+  previewSkinId=id;
   renderSkins();
   msg(SKIN_STATE.equipped[sk.wi]===id?sk.name+' kuşandı':sk.name+' çıkarıldı');
  });
@@ -929,7 +979,9 @@ function renderMpLobby(room){
  mpHostId=room.hostId||null;
  lastLobbyRoster=Array.isArray(room.players)?room.players:[];
  $('lCodeLabel').textContent=room.code;
+ $('lModeLabel').textContent=(room.mode||MODE||'br').toUpperCase();
  $('lPhaseLabel').textContent=room.phase==='playing'?'Oyunda':'Lobide Bekleniyor';
+ $('lCountBadge').textContent=lastLobbyRoster.length+' / 8 Oyuncu';
  const amHost=mpId===room.hostId;
  $('lRosterList').innerHTML=room.players.map(p=>{
   const canKick=amHost&&p.id!==mpId&&room.phase==='lobby';
