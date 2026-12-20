@@ -8,7 +8,8 @@ const rooms = new Map();
 let nextId = 1;
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/' || req.url === '/index.html') {
+  const urlPath = (req.url || '/').split('?')[0];
+  if (urlPath === '/' || urlPath === '/index.html') {
     const filePath = path.join(__dirname, 'index.html');
     fs.readFile(filePath, (err, data) => {
       if (err) {
@@ -69,6 +70,14 @@ function broadcast(room, payload, excludeId = null) {
   }
 }
 
+function resetMatchToLobby(room) {
+  room.phase = 'lobby';
+  room.players.forEach(p => {
+    p.ready = false;
+    p.alive = true;
+  });
+}
+
 function cleanupPlayer(client, kicked = false) {
   const code = client.roomCode;
   if (!code || !rooms.has(code)) return;
@@ -98,14 +107,12 @@ function cleanupPlayer(client, kicked = false) {
     const aliveList = Array.from(room.players.values()).filter(p => p.alive);
     if (aliveList.length === 1) {
       const winner = aliveList[0];
-      room.phase = 'lobby';
-      room.players.forEach(p => { p.ready = false; p.alive = true; });
+      resetMatchToLobby(room);
       if (winner.ws.readyState === WebSocket.OPEN) {
         winner.ws.send(JSON.stringify({ type: 'match_win' }));
       }
     } else if (aliveList.length === 0) {
-      room.phase = 'lobby';
-      room.players.forEach(p => { p.ready = false; p.alive = true; });
+      resetMatchToLobby(room);
     }
   }
 
@@ -295,29 +302,20 @@ wss.on('connection', (ws) => {
       const aliveList = Array.from(room.players.values()).filter(p => p.alive);
       if (aliveList.length === 1) {
         const winner = aliveList[0];
-        room.phase = 'lobby';
-        room.players.forEach(p => { p.ready = false; p.alive = true; });
+        resetMatchToLobby(room);
         if (winner.ws.readyState === WebSocket.OPEN) {
           winner.ws.send(JSON.stringify({ type: 'match_win' }));
         }
-        if (client.ws.readyState === WebSocket.OPEN) {
-          client.ws.send(JSON.stringify({
-            type: 'eliminated_to_lobby',
-            killerName,
-            room: serializeRoom(room)
-          }));
-        }
-        broadcast(room, { type: 'lobby_update', room: serializeRoom(room) });
-      } else {
-        if (client.ws.readyState === WebSocket.OPEN) {
-          client.ws.send(JSON.stringify({
-            type: 'eliminated_to_lobby',
-            killerName,
-            room: serializeRoom(room)
-          }));
-        }
-        broadcast(room, { type: 'lobby_update', room: serializeRoom(room) });
       }
+
+      if (client.ws.readyState === WebSocket.OPEN) {
+        client.ws.send(JSON.stringify({
+          type: 'eliminated_to_lobby',
+          killerName,
+          room: serializeRoom(room)
+        }));
+      }
+      broadcast(room, { type: 'lobby_update', room: serializeRoom(room) });
     }
   });
 
