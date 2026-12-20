@@ -32,7 +32,12 @@ function randomSpawn(index, total) {
   const radius = 14 + Math.random() * 24;
   const x = Math.max(8, Math.min(104, 56 + Math.cos(angle) * radius));
   const z = Math.max(8, Math.min(104, 56 + Math.sin(angle) * radius));
-  return { x: Number(x.toFixed(2)), y: 6, z: Number(z.toFixed(2)), yaw: Number((Math.random() * Math.PI * 2).toFixed(2)) };
+  return {
+    x: Number(x.toFixed(2)),
+    y: 6,
+    z: Number(z.toFixed(2)),
+    yaw: Number((Math.random() * Math.PI * 2).toFixed(2))
+  };
 }
 
 function serializeRoom(room) {
