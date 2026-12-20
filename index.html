@@ -155,8 +155,8 @@ body.t .btn{display:flex}
 #caseAnimModal{position:fixed;inset:0;background:#05070af2;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:50;padding:16px;text-align:center}
 .spinnerStage{position:relative;width:min(540px,94vw);height:124px;overflow:hidden;border-radius:14px;border:2px solid #f5c542;background:#090e0b;box-shadow:0 0 35px #000}
 .spinnerMarker{position:absolute;top:0;bottom:0;left:50%;width:3px;background:#ff3b3b;transform:translateX(-50%);z-index:5;box-shadow:0 0 10px #ff3b3b}
-.spinnerTrack{display:flex;align-items:center;height:100%;gap:8px;padding:0 16px;will-change:transform}
-.spinTile{min-width:116px;height:96px;border-radius:10px;border:2px solid #ffffff30;background:#141c17;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex-shrink:0}
+.spinnerTrack{display:flex;align-items:center;height:100%;gap:8px;padding:0;will-change:transform}
+.spinTile{width:116px;height:96px;border-radius:10px;border:2px solid #ffffff30;background:#141c17;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex-shrink:0}
 .spinTile .swatch{width:46px;height:20px;border-radius:5px;border:1px solid #fff7}
 .spinTile b{font-size:11px;line-height:1.15}
 .spinTile small{font-size:9px;font-weight:800}
@@ -953,7 +953,6 @@ function openCaseWithAnimation(caseId){
   for(let i=0;i<totalTiles;i++){
    tiles.push(pickWeightedSkin(cDef));
   }
-  const winSkin=tiles[winIndex];
 
   const track=$('spinnerTrack');
   track.style.transition='none';
@@ -964,10 +963,13 @@ function openCaseWithAnimation(caseId){
    '<small style="color:'+sk.hex+'">'+sk.rarity+'</small>'+
   '</div>').join('');
 
-  const tileStep=124;
+  const tileW=116;
+  const gap=8;
+  const tileStep=tileW+gap;
   const stageEl=document.querySelector('.spinnerStage');
   const stageW=(stageEl&&stageEl.clientWidth)||480;
-  const targetX=Math.max(0,(winIndex*tileStep)-(stageW/2)+(116/2));
+  const tileCenterOffset=(winIndex*tileStep)+(tileW/2);
+  const targetX=Math.max(0,tileCenterOffset-(stageW/2));
 
   snd(520,.08,.07,'triangle',1.25);
   requestAnimationFrame(()=>{
@@ -979,9 +981,18 @@ function openCaseWithAnimation(caseId){
 
   setTimeout(()=>{
    try{
-    const winTile=track.querySelector('.spinTile[data-idx="'+winIndex+'"]');
+    const markerX=stageW/2;
+    let closestIdx=winIndex;
+    let bestDist=Infinity;
+    for(let i=0;i<tiles.length;i++){
+     const cX=(i*tileStep)+(tileW/2)-targetX;
+     const dist=Math.abs(cX-markerX);
+     if(dist<bestDist){bestDist=dist;closestIdx=i}
+    }
+    const landedTile=tiles[closestIdx]||tiles[winIndex];
+    const winTile=track.querySelector('.spinTile[data-idx="'+closestIdx+'"]');
     if(winTile)winTile.classList.add('winner');
-    const exactSkin=ALL_SKINS.find(x=>x.id===winSkin.id)||winSkin;
+    const exactSkin=ALL_SKINS.find(x=>x.id===landedTile.id)||landedTile;
     previewSkinId=exactSkin.id;
     updateSkinPreview(exactSkin);
     const alreadyOwned=SKIN_STATE.owned.includes(exactSkin.id);
