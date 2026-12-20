@@ -675,7 +675,7 @@ let bots=[],chests=[],state='menu',MODE='br',SELMODE='lobby',T=0,kills=0,deaths=
 const keys={},rc=new THREE.Raycaster();rc.far=100;
 const msg=t=>{if(state==='menu')return;$('msg').textContent=t;mT=1.5};
 
-// Ses sistemi: kendi ateş/vuruş seslerin net ve anlaşılır duyulsun, diğer sesler çok kısık ve seyrek kalsın
+// Yumuşak ve net ses sistemi
 let lastPlayerSndAt=0,lastOtherSndAt=0,activeVoices=0;
 function ensureAudio(){
  if(!SET.snd)return null;
@@ -685,30 +685,30 @@ function ensureAudio(){
   return AC;
  }catch(e){return null}
 }
-function snd(f,d,v=.18,t='triangle',slide=0,isPlayer=true){
+function snd(f,d,v=.15,t='sine',slide=0,isPlayer=true){
  const ctx=ensureAudio();
  if(!ctx)return;
  const nowMs=performance.now();
  if(isPlayer){
-  if(nowMs-lastPlayerSndAt<26)return;
+  if(nowMs-lastPlayerSndAt<28)return;
   lastPlayerSndAt=nowMs;
  }else{
-  if(nowMs-lastOtherSndAt<220||activeVoices>=6)return;
+  if(nowMs-lastOtherSndAt<240||activeVoices>=6)return;
   lastOtherSndAt=nowMs;
-  v=Math.min(v*0.1,0.004);
+  v=Math.min(v*0.08,0.003);
  }
  try{
-  const dur=Math.min(0.24,Math.max(0.03,d));
+  const dur=Math.min(0.24,Math.max(0.035,d));
   const o=ctx.createOscillator();
   const g=ctx.createGain();
   const n=ctx.currentTime;
   o.type=t;
-  o.frequency.setValueAtTime(Math.max(55,f),n);
-  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(55,f*slide),n+dur);
-  else o.frequency.exponentialRampToValueAtTime(Math.max(70,f*0.55),n+dur);
-  const peak=isPlayer?Math.min(0.22,Math.max(0.04,v)):Math.min(0.004,Math.max(0.0005,v));
+  o.frequency.setValueAtTime(Math.max(70,f),n);
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(70,f*slide),n+dur);
+  else o.frequency.exponentialRampToValueAtTime(Math.max(85,f*0.62),n+dur);
+  const peak=isPlayer?Math.min(0.18,Math.max(0.04,v)):Math.min(0.003,Math.max(0.0004,v));
   g.gain.setValueAtTime(0.0001,n);
-  g.gain.linearRampToValueAtTime(peak,n+0.005);
+  g.gain.linearRampToValueAtTime(peak,n+0.008);
   g.gain.exponentialRampToValueAtTime(0.0001,n+dur);
   o.connect(g);g.connect(ctx.destination);
   activeVoices++;
@@ -716,35 +716,34 @@ function snd(f,d,v=.18,t='triangle',slide=0,isPlayer=true){
   o.start(n);o.stop(n+dur+0.015);
  }catch(e){}
 }
-function noiseSnd(d,v=.16,filt=1100,isPlayer=true){
+function noiseSnd(d,v=.12,filt=900,isPlayer=true){
  const ctx=ensureAudio();
  if(!ctx)return;
  const nowMs=performance.now();
  if(isPlayer){
-  if(nowMs-lastPlayerSndAt<30)return;
+  if(nowMs-lastPlayerSndAt<32)return;
   lastPlayerSndAt=nowMs;
  }else{
-  if(nowMs-lastOtherSndAt<240||activeVoices>=6)return;
+  if(nowMs-lastOtherSndAt<260||activeVoices>=6)return;
   lastOtherSndAt=nowMs;
-  v=Math.min(v*0.1,0.003);
+  v=Math.min(v*0.08,0.0025);
  }
  try{
-  const dur=Math.min(0.2,Math.max(0.04,d));
+  const dur=Math.min(0.18,Math.max(0.04,d));
   const len=Math.max(128,Math.floor(ctx.sampleRate*dur));
   const buf=ctx.createBuffer(1,len,ctx.sampleRate);
   const ch=buf.getChannelData(0);
-  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,0.7);
+  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,0.85);
   const src=ctx.createBufferSource();
   src.buffer=buf;
   const flt=ctx.createBiquadFilter();
-  flt.type='bandpass';
-  flt.frequency.value=Math.max(350,Math.min(2400,filt));
-  flt.Q.value=1.1;
+  flt.type='lowpass';
+  flt.frequency.value=Math.max(320,Math.min(1800,filt));
   const g=ctx.createGain();
   const n=ctx.currentTime;
-  const peak=isPlayer?Math.min(0.2,Math.max(0.04,v)):Math.min(0.003,Math.max(0.0005,v));
+  const peak=isPlayer?Math.min(0.16,Math.max(0.035,v)):Math.min(0.0025,Math.max(0.0004,v));
   g.gain.setValueAtTime(0.0001,n);
-  g.gain.linearRampToValueAtTime(peak,n+0.004);
+  g.gain.linearRampToValueAtTime(peak,n+0.006);
   g.gain.exponentialRampToValueAtTime(0.0001,n+dur);
   src.connect(flt);flt.connect(g);g.connect(ctx.destination);
   activeVoices++;
@@ -754,12 +753,12 @@ function noiseSnd(d,v=.16,filt=1100,isPlayer=true){
 }
 function gunSnd(wi,isPlayer=true){
  if(!SET.snd)return;
- if(wi===0){snd(420,.08,.18,'square',.52,isPlayer);noiseSnd(.07,.14,1300,isPlayer)}
- else if(wi===1){snd(560,.06,.16,'sawtooth',.58,isPlayer);noiseSnd(.055,.12,1600,isPlayer)}
- else if(wi===2){snd(310,.095,.2,'sawtooth',.45,isPlayer);noiseSnd(.085,.16,1100,isPlayer)}
- else if(wi===3){snd(190,.13,.22,'square',.42,isPlayer);noiseSnd(.12,.18,850,isPlayer)}
- else if(wi===4){snd(620,.15,.22,'sawtooth',.38,isPlayer);noiseSnd(.13,.17,1400,isPlayer)}
- else{snd(360,.07,.16,'triangle',.65,isPlayer)}
+ if(wi===0){snd(340,.085,.15,'triangle',.65,isPlayer);noiseSnd(.065,.11,950,isPlayer)}
+ else if(wi===1){snd(430,.065,.13,'sine',.72,isPlayer);noiseSnd(.05,.09,1150,isPlayer)}
+ else if(wi===2){snd(260,.095,.16,'triangle',.58,isPlayer);noiseSnd(.08,.12,850,isPlayer)}
+ else if(wi===3){snd(180,.12,.17,'sine',.52,isPlayer);noiseSnd(.1,.14,720,isPlayer)}
+ else if(wi===4){snd(490,.14,.16,'triangle',.5,isPlayer);noiseSnd(.11,.12,1050,isPlayer)}
+ else{snd(390,.075,.14,'sine',1.15,isPlayer)}
 }
 function addXP(n){XP.xp+=n;while(XP.xp>=xpForLvl(XP.lvl)){XP.xp-=xpForLvl(XP.lvl);XP.lvl++}saveXP();updateMenuBadges()}
 
@@ -1651,7 +1650,7 @@ function updP(dt){
    if(Math.abs(speed)>2){
     for(const b of [...bots]){
      if(!b||b.dead||b.duo)continue;
-     if(Math.hypot((b.x||0)-drive.x,(b.z||0)-drive.z)<2.3){kill(b,true);hf=.22;snd(140,.08,.04,'triangle',.4,true);msg('EZİLDİ! +35🪙')}
+     if(Math.hypot((b.x||0)-drive.x,(b.z||0)-drive.z)<2.3){kill(b,true);hf=.22;snd(160,.08,.04,'sine',.65,true);msg('EZİLDİ! +35🪙')}
     }
    }
    P.x=drive.x;P.z=drive.z;P.y=(drive.y||gh(P.x,P.z))+1.2;
