@@ -4,7 +4,21 @@ const path = require('path');
 const WebSocket = require('ws');
 
 const PORT = process.env.PORT || 3000;
+const N = 112;
+const WL = 2;
 const rooms = new Map();
+
+function randomSpawnCoord() {
+  for (let i = 0; i < 60; i++) {
+    const x = Math.round((10 + Math.random() * (N - 20)) * 10) / 10;
+    const z = Math.round((10 + Math.random() * (N - 20)) * 10) / 10;
+    const h = 5 + 3.5 * Math.sin(x * 0.12) + 3.5 * Math.cos(z * 0.1);
+    if (h > WL + 1.2) {
+      return { x, y: Math.max(WL + 1.5, h + 1), z };
+    }
+  }
+  return { x: 56, y: 7, z: 56 };
+}
 
 function getRoom(code) {
   if (!rooms.has(code)) {
@@ -29,7 +43,12 @@ function serializeRoom(room) {
       id: p.id,
       name: p.name,
       ready: !!p.ready,
-      alive: p.alive !== false
+      alive: p.alive !== false,
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      yaw: p.yaw,
+      w: p.w
     }))
   };
 }
@@ -146,18 +165,18 @@ wss.on('connection', (ws) => {
       if (room.players.size === 0) {
         room.mode = mode;
       }
-      const idx = room.players.size;
+      const sp = randomSpawnCoord();
       const playerObj = {
         id,
         name,
         ready: false,
         alive: true,
         ws,
-        x: 56 + idx * 2.5,
-        y: 6,
-        z: 56,
+        x: sp.x,
+        y: sp.y,
+        z: sp.z,
         yaw: 0,
-        w: 2
+        w: 0
       };
       room.players.set(id, playerObj);
       ensureHost(room);
@@ -172,7 +191,7 @@ wss.on('connection', (ws) => {
           y: p.y,
           z: p.z,
           yaw: p.yaw,
-          w: p.w || 2
+          w: p.w || 0
         }));
 
       if (ws.readyState === WebSocket.OPEN) {
@@ -252,24 +271,31 @@ wss.on('connection', (ws) => {
       if (['br', 'dm', '1v1'].includes(data.mode)) {
         currentRoom.mode = data.mode;
       }
-      const baseX = 56;
-      const baseZ = 56;
-      let idx = 0;
+
+      const spawns = {};
       for (const p of currentRoom.players.values()) {
+        const sp = randomSpawnCoord();
         p.ready = false;
         p.alive = true;
-        p.x = baseX + idx * 3.0;
-        p.z = baseZ;
-        p.y = 6;
-        p.yaw = 0;
-        idx++;
+        p.x = sp.x;
+        p.y = sp.y;
+        p.z = sp.z;
+        p.yaw = Math.random() * Math.PI * 2;
+        p.w = 0;
+        spawns[p.id] = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
       }
-      sendToRoom(currentRoom, {
-        type: 'match_start',
-        mode: currentRoom.mode,
-        room: serializeRoom(currentRoom),
-        spawn: { x: baseX, z: baseZ }
-      });
+
+      for (const p of currentRoom.players.values()) {
+        if (p.ws.readyState === WebSocket.OPEN) {
+          p.ws.send(JSON.stringify({
+            type: 'match_start',
+            mode: currentRoom.mode,
+            room: serializeRoom(currentRoom),
+            spawn: spawns[p.id],
+            spawns
+          }));
+        }
+      }
     } else if (data.type === 'state') {
       const me = currentRoom.players.get(id);
       if (!me || me.alive === false || currentRoom.phase !== 'playing') return;
@@ -277,7 +303,7 @@ wss.on('connection', (ws) => {
       me.y = Number(data.y) || 6;
       me.z = Number(data.z) || 56;
       me.yaw = Number(data.yaw) || 0;
-      me.w = Number.isFinite(Number(data.w)) ? Number(data.w) : 2;
+      me.w = Number.isFinite(Number(data.w)) ? Number(data.w) : 0;
       sendToRoom(currentRoom, {
         type: 'state',
         id,
