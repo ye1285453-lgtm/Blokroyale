@@ -57,7 +57,7 @@ body.t .btn{display:flex}
 #jk{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:#fff6}
 .chip{display:inline-block;background:#000a;border:1px solid #fff3;border-radius:14px;padding:3px 10px;margin:0 4px 5px 0;font-size:13px}
 #menu{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:linear-gradient(160deg,#0a0f0a 0%,#1a2416 40%,#2a3a20 100%);display:none;flex-direction:column;z-index:20;overflow-y:auto;font-family:'Segoe UI',system-ui,sans-serif}
-.mtop{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:#00000066;border-bottom:1px solid #ffffff12;gap:8px}
+.mtop{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:#00000066;border-bottom:1px solid #ffffff12;gap:8px;flex-wrap:wrap}
 .mtop .logo{font-size:16px;font-weight:900;background:linear-gradient(90deg,#f5c542,#ff6a00);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mtop .player{display:flex;align-items:center;gap:7px;background:#ffffff0d;border:1px solid #ffffff20;border-radius:24px;padding:3px 10px 3px 3px}
 .mtop .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#f5c542,#ff6a00);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#1a1206}
@@ -87,12 +87,12 @@ body.t .btn{display:flex}
 .mbtn2.gold{background:linear-gradient(90deg,#f5c542,#ff8a00);color:#1a1206;border:0;font-weight:900}
 #mStartBig{font:900 14px system-ui;padding:10px 32px;border:0;border-radius:10px;background:linear-gradient(90deg,#f5c542,#ff6a00);color:#1a1206;cursor:pointer}
 .overlay{position:fixed;inset:0;background:#000d;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:30;overflow:auto}
-.overlay h2{margin:0 0 16px;font-size:26px}
+.overlay h2{margin:0 0 12px;font-size:24px;color:#f5c542}
 .overlay .row{display:flex;align-items:center;justify-content:space-between;width:min(420px,90vw);padding:10px 14px;background:#ffffff10;border-radius:10px;margin-bottom:8px;font-size:14px}
 .overlay .row input[type=range]{width:160px}
 .overlay .row input[type=checkbox]{width:22px;height:22px}
 .overlay .row select{font:600 13px system-ui;padding:4px 8px;border-radius:6px}
-.overlay .close{margin-top:16px;font:700 16px system-ui;padding:10px 28px;border:0;border-radius:10px;background:#ffffff20;color:#fff;cursor:pointer}
+.overlay .close{margin-top:14px;font:700 16px system-ui;padding:10px 28px;border:0;border-radius:10px;background:#ffffff20;color:#fff;cursor:pointer}
 #ov{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:10px;z-index:25}
 #ov h1{margin:0;font-size:34px;color:#ffd84a}
 #ov p{margin:0;max-width:440px;line-height:1.5}
@@ -100,8 +100,21 @@ body.t .btn{display:flex}
 #achList{width:min(440px,92vw);max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
 .arow{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:8px;padding:8px 12px;font-size:13px;text-align:left}
 .arow .ico{font-size:22px}
-.arow b{display:block;font-size:13px}.arow small{opacity:.7}
+.arow b{display:block;font-size:13px}.arow small{opacity:.75}
 .arow.done{background:#5cc84a22;border:1px solid #5cc84a55}
+.tabBar{display:flex;gap:8px;margin-bottom:12px}
+.tabBtn{font:700 12px system-ui;padding:8px 16px;border-radius:8px;border:1px solid #ffffff28;background:#ffffff10;color:#fff;cursor:pointer}
+.tabBtn.active{background:linear-gradient(90deg,#f5c542,#ff8a00);color:#1a1206;border:0}
+#passBarWrap{width:min(460px,92vw);height:14px;background:#ffffff18;border-radius:999px;overflow:hidden;margin-bottom:10px;border:1px solid #ffffff24}
+#passBarFill{height:100%;width:0;background:linear-gradient(90deg,#5cc84a,#f5c542);transition:width .25s}
+#passList,#rankList{width:min(460px,92vw);max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.passRow,.rankRow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffffff10;border:1px solid #ffffff16;border-radius:9px;padding:8px 12px;text-align:left;font-size:13px}
+.passRow.unlocked{border-color:#5cc84a77;background:#5cc84a18}
+.passRow.claimed{opacity:.68}
+.passClaimBtn{border:0;border-radius:7px;padding:6px 12px;font:700 12px system-ui;cursor:pointer;background:linear-gradient(90deg,#f5c542,#ff8a00);color:#1a1206}
+.passClaimBtn:disabled{opacity:.45;cursor:default;background:#ffffff22;color:#fff}
+.rankBadge{font-weight:900;min-width:34px;color:#f5c542}
+.rankRow.me{border-color:#f5c542;background:#f5c54222}
 #shopO{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0a1408ee;border:2px solid #f5c542;border-radius:16px;padding:16px;display:none;flex-direction:column;min-width:300px;max-width:90vw;z-index:35;box-shadow:0 10px 40px #000c}
 #shopO h3{margin:0 0 4px;color:#f5c542;font-size:18px;text-align:center}
 #shopMoney{text-align:center;font-size:14px;margin-bottom:10px;color:#7be05f;font-weight:700}
@@ -145,7 +158,7 @@ body.t .btn{display:flex}
  <div class="mtop">
   <div class="logo">🎮 BLOKROYALE</div>
   <div class="player"><div class="avatar">A</div><div class="pinfo"><b id="mPlayerName">Asker</b><small id="mRank">🥉 Bronz</small></div></div>
-  <div class="rank">SEZON 1</div>
+  <div class="rank" id="mPassBadge">🎟️ PASS 1/30</div>
   <div class="rank" id="mLevel">LVL 1</div>
  </div>
  <div class="mmid"><div class="mmodes">
@@ -156,11 +169,32 @@ body.t .btn{display:flex}
   <div class="mcard mp" data-mode="lobby"><div class="tag mp">LOBİ</div><div class="ico">🌐</div><h3>ÇOK OYUNCULU LOBİ</h3><p>Rastgele doğma · Haritada kırmızı · Tek kalan kazanır</p></div>
  </div></div>
  <div class="mbot">
-  <button class="mbtn2" id="mSet">⚙️ Ayarlar</button>
+  <button class="mbtn2" id="mPass">🎟️ Pass 30</button>
+  <button class="mbtn2" id="mRankBtn">🏅 Sıralama</button>
   <button class="mbtn2" id="mAch">🏆 Başarımlar</button>
   <button class="mbtn2" id="mTask">📋 Görevler</button>
+  <button class="mbtn2" id="mSet">⚙️ Ayarlar</button>
   <button class="mbtn2 gold" id="mStartBig">▶ BAŞLA</button>
  </div>
+</div>
+
+<div class="overlay" id="passO">
+ <h2>🎟️ SEZON 1 PASS (30 AŞAMA)</h2>
+ <div id="passSummary" style="margin-bottom:8px;font-size:13px;color:#ffd84a"></div>
+ <div id="passBarWrap"><div id="passBarFill"></div></div>
+ <div id="passList"></div>
+ <button class="close" id="passClose">Kapat</button>
+</div>
+
+<div class="overlay" id="rankO">
+ <h2>🏅 RANK VE SIRALAMA</h2>
+ <div id="rankMeBox" style="margin-bottom:10px;font-size:13px;color:#ffd84a"></div>
+ <div class="tabBar">
+  <button class="tabBtn active" id="tabGlobal">🌍 Global</button>
+  <button class="tabBtn" id="tabLocal">📍 Yerel</button>
+ </div>
+ <div id="rankList"></div>
+ <button class="close" id="rankClose">Kapat</button>
 </div>
 
 <div id="lobbyO">
@@ -301,7 +335,8 @@ let MONEY=0;
 try{const s=localStorage.getItem('br_money');if(s)MONEY=+s||0}catch(e){}
 function saveMoney(){try{localStorage.setItem('br_money',MONEY)}catch(e){}}
 const ACHS=[{id:'first',n:'İlk Kan',d:'Bir düşman öldür',i:'🩸',c:()=>STATS.bestKills>=1},{id:'k10',n:'Katil',d:'10 kill',i:'💀',c:()=>STATS.bestKills>=10},{id:'k20',n:'Savaş Lordu',d:'20 kill',i:'⚔️',c:()=>STATS.bestKills>=20},{id:'win1',n:'İlk Zafer',d:'Bir maç kazan',i:'🏆',c:()=>STATS.wins>=1},{id:'win5',n:'Şampiyon',d:'5 maç kazan',i:'👑',c:()=>STATS.wins>=5},{id:'surv',n:'Hayatta Kalan',d:'180 sn',i:'⏱️',c:()=>STATS.bestTime>=180},{id:'g10',n:'Deneyimli',d:'10 maç',i:'🎮',c:()=>STATS.games>=10}];
-function rank(){const p=STATS.wins*100+STATS.bestKills*20+STATS.games*5;if(p>=800)return'💎 Elmas';if(p>=400)return'🥇 Altın';if(p>=150)return'🥈 Gümüş';return'🥉 Bronz'}
+function rankPoints(){return STATS.wins*100+STATS.bestKills*20+STATS.games*5+XP.lvl*15}
+function rank(){const p=rankPoints();if(p>=800)return'💎 Elmas';if(p>=400)return'🥇 Altın';if(p>=150)return'🥈 Gümüş';return'🥉 Bronz'}
 const TASKS=[{n:'5 kill',t:5,k:'kills',r:'+50 mermi'},{n:'3 sandık',t:3,k:'chests',r:'+30 can'},{n:'90 sn',t:90,k:'time',r:'+1 zırh'}];
 let TDO={date:'',kills:0,chests:0,time:0,done:[0,0,0]};
 try{const s=localStorage.getItem('br_task');if(s)TDO=JSON.parse(s)}catch(e){}
@@ -310,6 +345,98 @@ if(TDO.date!==today){TDO={date:today,kills:0,chests:0,time:0,done:[0,0,0]};try{l
 function saveTask(){try{localStorage.setItem('br_task',JSON.stringify(TDO))}catch(e){}}
 let lastTaskSave=0;
 
+const PASS_MAX=30;
+let PASS_STATE={claimed:[]};
+try{const s=localStorage.getItem('br_pass30');if(s)PASS_STATE=Object.assign({claimed:[]},JSON.parse(s))}catch(e){}
+if(!Array.isArray(PASS_STATE.claimed))PASS_STATE.claimed=[];
+function savePass(){try{localStorage.setItem('br_pass30',JSON.stringify(PASS_STATE))}catch(e){}}
+function currentPassTier(){return Math.min(PASS_MAX,Math.max(1,XP.lvl||1))}
+function passRewardFor(tier){
+ if(tier===30)return{label:'Sezon Şampiyonu Paketi',coins:150,ammo:120,hp:100,armor:100};
+ if(tier%5===0)return{label:'Aşama '+tier+' Kasa',coins:45,ammo:60,hp:50,armor:50};
+ if(tier%3===0)return{label:'Zırh ve Mermi Takviyesi',coins:25,ammo:45,hp:0,armor:35};
+ if(tier%2===0)return{label:'Para Kasası',coins:30,ammo:20,hp:20,armor:0};
+ return{label:'Cephane Paketi',coins:15,ammo:40,hp:25,armor:0};
+}
+function claimPassTier(tier){
+ if(tier<1||tier>PASS_MAX)return;
+ if(tier>currentPassTier()){msg('Aşama '+tier+' henüz açılmadı');return}
+ if(PASS_STATE.claimed.includes(tier)){msg('Bu ödül zaten alındı');return}
+ const rw=passRewardFor(tier);
+ PASS_STATE.claimed.push(tier);
+ savePass();
+ MONEY+=rw.coins;saveMoney();
+ P.res[P.w]+=rw.ammo;
+ if(rw.hp>0)P.hp=Math.min(100,P.hp+rw.hp);
+ if(rw.armor>0)P.armor=Math.min(100,P.armor+rw.armor);
+ msg('Pass '+tier+' ödülü alındı: +'+rw.coins+'💰');
+ renderPass();
+ updateMenuBadges();
+}
+function renderPass(){
+ const cur=currentPassTier();
+ const claimableCount=Array.from({length:cur},(_,i)=>i+1).filter(t=>!PASS_STATE.claimed.includes(t)).length;
+ $('passSummary').textContent='Mevcut Aşama: '+cur+' / '+PASS_MAX+' · Alınabilir Ödül: '+claimableCount;
+ $('passBarFill').style.width=Math.round((cur/PASS_MAX)*100)+'%';
+ $('passList').innerHTML=Array.from({length:PASS_MAX},(_,idx)=>{
+  const t=idx+1;
+  const rw=passRewardFor(t);
+  const unlocked=t<=cur;
+  const claimed=PASS_STATE.claimed.includes(t);
+  const detail='+'+rw.coins+'💰 · +'+rw.ammo+' mermi'+(rw.armor>0?' · +'+rw.armor+' zırh':'')+(rw.hp>0?' · +'+rw.hp+' can':'');
+  return '<div class="passRow '+(unlocked?'unlocked':'')+' '+(claimed?'claimed':'')+'">'+
+   '<div><b>Aşama '+t+' — '+rw.label+'</b><br><small>'+detail+'</small></div>'+
+   '<button class="passClaimBtn" data-pt="'+t+'" '+(!unlocked||claimed?'disabled':'')+'>'+(claimed?'Alındı':unlocked?'Al':'Kilitli')+'</button>'+
+  '</div>';
+ }).join('');
+ $('passList').querySelectorAll('[data-pt]').forEach(btn=>btn.onclick=()=>claimPassTier(+btn.dataset.pt));
+}
+
+let rankTab='global';
+let lastLobbyRoster=[];
+function renderRank(){
+ const myName=($('lNameInput')&&$('lNameInput').value.trim())||$('mPlayerName').textContent||'Asker';
+ const myPts=rankPoints();
+ $('rankMeBox').textContent='Sen: '+myName+' · '+rank()+' · '+myPts+' RP · '+STATS.wins+' Galibiyet · '+STATS.bestKills+' En Fazla Kill';
+ let rows=[];
+ if(rankTab==='global'){
+  const baseGlobal=[
+   {name:'Selim',pts:960,r:'💎 Elmas',tag:'Global'},
+   {name:'Miraç',pts:720,r:'🥇 Altın',tag:'Global'},
+   {name:'Kaan',pts:510,r:'🥇 Altın',tag:'Global'},
+   {name:'Zeynep',pts:310,r:'🥈 Gümüş',tag:'Global'},
+   {name:'Arda',pts:170,r:'🥈 Gümüş',tag:'Global'}
+  ];
+  const livePeers=lastLobbyRoster.filter(p=>p.id!==mpId).map((p,i)=>({
+   name:p.name||'Oyuncu',
+   pts:220+(lastLobbyRoster.length-i)*35,
+   r:'🥈 Gümüş',
+   tag:'Lobi'
+  }));
+  rows=[...baseGlobal,...livePeers,{name:myName+' (Sen)',pts:myPts,r:rank(),tag:'Yerel',me:true}];
+ }else{
+  rows=[
+   {name:myName+' (Sen)',pts:myPts,r:rank(),tag:'Aktif',me:true},
+   {name:'Antrenman Botu #1',pts:Math.max(50,Math.floor(myPts*0.75)),r:'🥉 Bronz',tag:'Yerel'},
+   {name:'Antrenman Botu #2',pts:Math.max(25,Math.floor(myPts*0.45)),r:'🥉 Bronz',tag:'Yerel'}
+  ];
+ }
+ rows.sort((a,b)=>b.pts-a.pts);
+ $('rankList').innerHTML=rows.map((it,i)=>'<div class="rankRow '+(it.me?'me':'')+'">'+
+  '<div style="display:flex;align-items:center;gap:8px"><span class="rankBadge">#'+(i+1)+'</span><div><b>'+it.name+'</b><br><small>'+it.r+' · '+it.tag+'</small></div></div>'+
+  '<b>'+it.pts+' RP</b>'+
+ '</div>').join('');
+}
+function updateMenuBadges(){
+ const cur=currentPassTier();
+ $('mLevel').textContent='LVL '+XP.lvl;
+ $('mRank').textContent=rank()+' · '+XP.lvl;
+ $('mPassBadge').textContent='🎟️ PASS '+cur+'/'+PASS_MAX;
+ const av=document.querySelector('#menu .avatar');
+ const nm=($('mPlayerName').textContent||'A').trim();
+ if(av)av.textContent=(nm[0]||'A').toUpperCase();
+}
+
 let P={x:56,z:56,y:6,vy:0,hp:100,armor:0,bombs:1,w:0,own:[true,false,false,false,false,false],mag:[15,0,0,0,0,1],res:[60,0,0,0,0,0],wood:0,stone:0,yaw:0,pitch:0,g:true,by:''};
 let bots=[],chests=[],state='menu',MODE='br',SELMODE='lobby',T=0,kills=0,deaths=0,fire=false,cool=0,rel=0,rec=0,fd=0,hf=0,mT=0,trT=0,gcd=0,jumpReq=false,locked=false,zoom=false,crOpen=false,AC=null,DM_TARGET=15,DM_TIME=300,DM_resp=0,DM_dead=false,duo=null,drive=null,dayT=0,shopOpen=false;
 const keys={},rc=new THREE.Raycaster();rc.far=100;
@@ -317,7 +444,7 @@ const msg=t=>{$('msg').textContent=t;mT=1.5};
 function snd(f,d,v=.08,t='square',slide=0){try{if(!SET.snd||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),n+d);else o.frequency.exponentialRampToValueAtTime(40,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
 function noiseSnd(d,v=.1,filt=800){try{if(!SET.snd||!AC)return;const n=AC.createBufferSource(),buf=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;n.buffer=buf;const g=AC.createGain(),flt=AC.createBiquadFilter();flt.type='lowpass';flt.frequency.value=filt;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);n.connect(flt);flt.connect(g);g.connect(AC.destination);n.start();n.stop(AC.currentTime+d)}catch(e){}}
 function gunSnd(wi){if(!SET.snd||!AC)return;if(wi===0){snd(420,.08,.07,'square',.3);noiseSnd(.08,.08,1200)}else if(wi===1){snd(680,.05,.06,'sawtooth',.4);noiseSnd(.05,.07,1800)}else if(wi===2){snd(340,.12,.09,'square',.25);noiseSnd(.12,.1,900)}else if(wi===3){snd(180,.22,.12,'sawtooth',.2);noiseSnd(.22,.14,700)}else if(wi===4){snd(900,.28,.13,'sawtooth',.15);noiseSnd(.28,.15,1500)}else{snd(260,.06,.05,'triangle',.5)}}
-function addXP(n){XP.xp+=n;while(XP.xp>=xpForLvl(XP.lvl)){XP.xp-=xpForLvl(XP.lvl);XP.lvl++}saveXP()}
+function addXP(n){XP.xp+=n;while(XP.xp>=xpForLvl(XP.lvl)){XP.xp-=xpForLvl(XP.lvl);XP.lvl++}saveXP();updateMenuBadges()}
 
 const VX=N/2,VZ=N/2,H=[];
 for(let x=0;x<N;x++){H[x]=[];for(let z=0;z<N;z++){const d=Math.max(Math.abs(x-C5),Math.abs(z-C5))/C5;const h=5+3.5*Math.sin(x*.12)+3.5*Math.cos(z*.1)+2*Math.sin((x+z)*.2)+1.5*Math.sin(x*.31)*Math.cos(z*.27)+3*Math.sin(x*.045+1)*Math.cos(z*.04)-Math.pow(Math.max(0,d-.7)/.3,2)*9;const vr=Math.hypot(x-VX,z-VZ),vt=Math.max(0,Math.min(1,(44-vr)/6));H[x][z]=Math.max(WL-.6,h*(1-vt)+4.6*vt)}}
@@ -493,6 +620,7 @@ function clearRemoteModels(){
 }
 function renderMpLobby(room){
  mpHostId=room.hostId||null;
+ lastLobbyRoster=Array.isArray(room.players)?room.players:[];
  $('lCodeLabel').textContent=room.code;
  $('lPhaseLabel').textContent=room.phase==='playing'?'Oyunda':'Lobide Bekleniyor';
  const amHost=mpId===room.hostId;
@@ -521,6 +649,7 @@ function connectMpLobby(){
  MODE=$('lModeSelect').value||'br';
  if(!rCode){$('lStatusMsg').textContent='Lütfen geçerli bir oda kodu gir.';return}
  $('mPlayerName').textContent=pName;
+ updateMenuBadges();
  if(mpWs){try{mpWs.close()}catch(_){}}
  const proto=location.protocol==='https:'?'wss:':'ws:';
  mpWs=new WebSocket(proto+'//'+location.host);
@@ -585,26 +714,26 @@ function connectMpLobby(){
    renderMpLobby(d.room);
    $('lStatusMsg').textContent=(d.killerName||'Rakip')+' seni eledi, lobiye düştün.';
   }else if(d.type==='kicked_from_lobby'){
-   mpInRoom=false;mpInMatch=false;mpRoomCode='';clearRemoteModels();
+   mpInRoom=false;mpInMatch=false;mpRoomCode='';lastLobbyRoster=[];clearRemoteModels();
    openLobbyScreen();
    $('lRoomView').style.display='none';$('lConnectView').style.display='flex';
    $('lStatusMsg').textContent='Odadan çıkarıldın.';
   }else if(d.type==='left_lobby'){
-   mpInRoom=false;mpInMatch=false;mpRoomCode='';clearRemoteModels();
+   mpInRoom=false;mpInMatch=false;mpRoomCode='';lastLobbyRoster=[];clearRemoteModels();
    $('lRoomView').style.display='none';$('lConnectView').style.display='flex';
    $('lStatusMsg').textContent='Odadan ayrıldın.';
   }
  };
  mpWs.onerror=()=>{$('lStatusMsg').textContent='Sunucuya bağlanılamadı.'};
  mpWs.onclose=()=>{
-  mpInRoom=false;mpInMatch=false;
+  mpInRoom=false;mpInMatch=false;lastLobbyRoster=[];
   if(state==='play'||state==='end'){$('ov').style.display='none';openLobbyScreen();$('lRoomView').style.display='none';$('lConnectView').style.display='flex';$('lStatusMsg').textContent='Bağlantı koptu.'}
   else $('lStatusMsg').textContent='Bağlantı kapalı.';
  };
 }
 
 $('lJoinBtn').onclick=connectMpLobby;
-$('lMenuBtn').onclick=()=>{if(mpWs){try{mpWs.close()}catch(_){}}mpInRoom=false;mpInMatch=false;clearRemoteModels();$('lobbyO').style.display='none';toMenu()};
+$('lMenuBtn').onclick=()=>{if(mpWs){try{mpWs.close()}catch(_){}}mpInRoom=false;mpInMatch=false;lastLobbyRoster=[];clearRemoteModels();$('lobbyO').style.display='none';toMenu()};
 $('lReadyBtn').onclick=()=>{if(mpWs&&mpWs.readyState===WebSocket.OPEN)mpWs.send(JSON.stringify({type:'toggle_ready'}))};
 $('lStartBtn').onclick=()=>{
  MODE=$('lModeSelect').value||MODE;
@@ -660,7 +789,13 @@ $('setBtnSize').oninput=e=>{SET.btnSize=+e.target.value;applyBtnStyle();saveSet(
 $('setBtnOp').oninput=e=>{SET.btnOp=+e.target.value;applyBtnStyle();saveSet()};
 $('btnReset').onclick=()=>{SET.btnPos={};saveSet();applyBtnStyle();msg('Butonlar sıfırlandı')};
 $('setClose').onclick=()=>$('setO').style.display='none';$('mSet').onclick=()=>$('setO').style.display='flex';$('achClose').onclick=()=>$('achO').style.display='none';$('taskClose').onclick=()=>$('taskO').style.display='none';
-$('mAch').onclick=()=>{$('scoreTxt').innerHTML='Rütbe: <b>'+rank()+'</b> · Lv'+XP.lvl+' ('+XP.xp+'/'+xpForLvl(XP.lvl)+') · Kill: '+STATS.bestKills+' · Süre: '+STATS.bestTime+' · Kazanma: '+STATS.wins+' · Maç: '+STATS.games;$('achList').innerHTML=ACHS.map(a=>'<div class="arow '+(a.c()?'done':'')+'"><div class="ico">'+a.i+'</div><div><b>'+a.n+'</b><small>'+a.d+'</small></div></div>').join('');$('achO').style.display='flex'};
+$('mPass').onclick=()=>{renderPass();$('passO').style.display='flex'};
+$('passClose').onclick=()=>$('passO').style.display='none';
+$('mRankBtn').onclick=()=>{renderRank();$('rankO').style.display='flex'};
+$('rankClose').onclick=()=>$('rankO').style.display='none';
+$('tabGlobal').onclick=()=>{rankTab='global';$('tabGlobal').classList.add('active');$('tabLocal').classList.remove('active');renderRank()};
+$('tabLocal').onclick=()=>{rankTab='local';$('tabLocal').classList.add('active');$('tabGlobal').classList.remove('active');renderRank()};
+$('mAch').onclick=()=>{$('scoreTxt').innerHTML='Rütbe: <b>'+rank()+'</b> · '+rankPoints()+' RP · Lv'+XP.lvl+' ('+XP.xp+'/'+xpForLvl(XP.lvl)+') · Kill: '+STATS.bestKills+' · Süre: '+STATS.bestTime+' · Kazanma: '+STATS.wins+' · Maç: '+STATS.games;$('achList').innerHTML=ACHS.map(a=>'<div class="arow '+(a.c()?'done':'')+'"><div class="ico">'+a.i+'</div><div><b>'+a.n+'</b><small>'+a.d+'</small></div></div>').join('');$('achO').style.display='flex'};
 function renderTask(){$('taskList').innerHTML=TASKS.map((t,i)=>{const v=TDO[t.k],done=v>=t.t,claimed=TDO.done[i];return '<div class="arow '+(done?'done':'')+'"><div class="ico">'+(claimed?'✅':done?'🎁':'⏳')+'</div><div style="flex:1"><b>'+t.n+'</b><small>'+Math.min(v,t.t)+'/'+t.t+' · '+t.r+'</small></div>'+(done&&!claimed?'<button style="background:#5cc84a;border:0;border-radius:6px;padding:6px 12px;font-weight:700" data-claim="'+i+'">Al</button>':'')+'</div>'}).join('');$('taskList').querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>claimTask(+b.dataset.claim))}
 function claimTask(i){if(TDO.done[i])return;TDO.done[i]=1;saveTask();if(i===0)P.res[P.w]+=50;else if(i===1)P.hp=Math.min(100,P.hp+30);else P.armor=Math.min(100,P.armor+50);msg('Ödül alındı');renderTask()}
 $('mTask').onclick=()=>{renderTask();$('taskO').style.display='flex'};
@@ -903,7 +1038,7 @@ function endGame(win){
  if(!win&&MODE!=='dm')p+='<br>Seni eleyen: '+(P.by||'Fırtına');
  $('ov').querySelector('p').innerHTML=p;$('ov').style.display='flex';
  let xpGain=kills*10+Math.floor(T/2)+(win?50:0);if(MODE==='dm')xpGain+=kills*5;
- addXP(xpGain);$('ov').querySelector('p').innerHTML+='<br><span style="color:#f5c542">+'+xpGain+' XP</span> · Seviye '+XP.lvl;
+ addXP(xpGain);$('ov').querySelector('p').innerHTML+='<br><span style="color:#f5c542">+'+xpGain+' XP</span> · Seviye '+XP.lvl+' · Pass '+currentPassTier()+'/'+PASS_MAX;
 }
 $('ovLobby').onclick=()=>{
  $('ov').style.display='none';
@@ -940,7 +1075,7 @@ function startGame(mode){
 }
 function toMenu(){
  state='menu';$('menu').style.display='flex';$('lobbyO').style.display='none';if(document.exitPointerLock)document.exitPointerLock();gun.visible=false;closeShop();for(const b of bots){scene.remove(b.g);if(b._farModel)scene.remove(b._farModel)}bots=[];_partsDirty=true;
- $('mLevel').textContent='LVL '+XP.lvl;$('mRank').textContent=rank()+' · '+XP.lvl;
+ updateMenuBadges();
 }
 document.querySelectorAll('.mcard').forEach(c=>{c.onclick=()=>{SELMODE=c.dataset.mode;document.querySelectorAll('.mcard').forEach(x=>x.style.boxShadow='');c.style.boxShadow='0 0 0 2px #f5c542,0 8px 28px #000a'}});
 $('mStartBig').onclick=()=>{
@@ -1001,7 +1136,7 @@ $('btnEditOpen').onclick=()=>{$('btnEditO').style.display='flex';['eF','eJ','eR'
 $('btnEditReset').onclick=()=>{['eF','eJ','eR','eC','eE','eS','eZ','eM'].forEach(id=>{delete SET.btnPos[id]});saveSet();applyBtnStyle()};
 $('btnEditSave').onclick=()=>{['eF','eJ','eR','eC','eE','eS','eZ','eM'].forEach(id=>{const b=$(id);if(!b)return;const origId=id.slice(1);if(SET.btnPos[id]){SET.btnPos['b'+origId]={x:SET.btnPos[id].x,y:SET.btnPos[id].y}}});saveSet();applyBtnStyle();$('btnEditO').style.display='none';msg('Butonlar kaydedildi')};
 $('btnEditCancel').onclick=()=>{['eF','eJ','eR','eC','eE','eS','eZ','eM'].forEach(id=>delete SET.btnPos[id]);saveSet();$('btnEditO').style.display='none'};
-applyQuality();document.querySelector('.mcard[data-mode="lobby"]').click();$('mLevel').textContent='LVL '+XP.lvl;$('mRank').textContent=rank()+' · '+XP.lvl;applyBtnStyle();
+applyQuality();document.querySelector('.mcard[data-mode="lobby"]').click();updateMenuBadges();applyBtnStyle();
 
 function loop(now){
  requestAnimationFrame(loop);
