@@ -475,12 +475,12 @@ body.t .btn{display:flex}
  <div class="row"><span>FPS Sayacı</span><input type="checkbox" id="setFpsShow" checked></div>
  <div class="row"><span>Jiroskop</span><input type="checkbox" id="setGyro"></div>
  <div class="row"><span>Jiroskop Modu</span><select id="setGyroMode"><option value="always">Her Zaman</option><option value="ads" selected>Nişan (ADS)</option><option value="off">Kapalı</option></select></div>
- <div class="row"><span>Jiroskop Hassasiyeti</span><input type="range" id="setGyroSens" min="0.1" max="5" step="0.1" value="1"></div>
- <div class="row"><span>Jiroskop X (Yatay)</span><input type="range" id="setGyroX" min="0.1" max="5" step="0.1" value="1"></div>
- <div class="row"><span>Jiroskop Y (Dikey)</span><input type="range" id="setGyroY" min="0.1" max="5" step="0.1" value="1"></div>
+ <div class="row"><span>Jiroskop Hassasiyeti</span><input type="range" id="setGyroSens" min="0.1" max="5" step="0.1" value="1.2"></div>
+ <div class="row"><span>Jiroskop X (Yatay)</span><input type="range" id="setGyroX" min="0.1" max="5" step="0.1" value="1.2"></div>
+ <div class="row"><span>Jiroskop Y (Dikey)</span><input type="range" id="setGyroY" min="0.1" max="5" step="0.1" value="1.1"></div>
  <div class="row"><span>Jiroskop X Ters</span><input type="checkbox" id="setGyroInvX"></div>
  <div class="row"><span>Jiroskop Y Ters</span><input type="checkbox" id="setGyroInvY"></div>
- <div class="row"><span>Jiroskop Ölü Bölge</span><input type="range" id="setGyroDead" min="0" max="3" step="0.1" value="0.8"></div>
+ <div class="row"><span>Jiroskop Ölü Bölge</span><input type="range" id="setGyroDead" min="0" max="3" step="0.1" value="0.35"></div>
  <div class="row"><span>Buton Boyutu</span><input type="range" id="setBtnSize" min="0.65" max="1.5" step="0.05" value="1"></div>
  <div class="row"><span>Buton Saydamlığı</span><input type="range" id="setBtnOp" min="0.25" max="1" step="0.05" value="0.85"></div>
  <div class="row"><span>Buton Düzeni</span><button id="btnEditOpen" style="padding:6px 12px;border-radius:8px;border:0;background:#fbbf24;color:#111827;font-weight:800;cursor:pointer">🎮 Düzenle</button></div>
@@ -528,8 +528,8 @@ const $=id=>document.getElementById(id),N=112,C5=(N-1)/2,WL=2,touch=('ontouchsta
 if(touch)document.body.classList.add('t');
 function setBodyMenuState(isMenu){document.body.classList.toggle('in-menu',!!isMenu)}
 
-// Dengeli Bot Ayarları
-const BOT_CONFIG={fireRateMul:1.35,damageMul:0.58};
+// Dengeli Yüksek Bot Atış Hızı ve Hasarı
+const BOT_CONFIG={fireRateMul:0.78,damageMul:0.85};
 
 // Kalıcı Oyuncu ID ve Arkadaş Listesi
 let MY_ID='BR-000000';
@@ -585,7 +585,7 @@ if(window.visualViewport){
  window.visualViewport.addEventListener('resize',resizeRenderer);
 }
 
-const DEF={sens:1.1,adsSens:0.6,snd:true,shad:true,fov:75,joy:1,skin:0,fps:60,qual:'high',pr:1.8,fog:150,shadSize:'2048',fpsShow:true,gyro:false,gyroMode:'ads',gyroSens:1,gyroSensX:1,gyroSensY:1,gyroInvX:false,gyroInvY:false,gyroDead:0.8,btnSize:1,btnOp:0.85,btnPos:{}};
+const DEF={sens:1.1,adsSens:0.6,snd:true,shad:true,fov:75,joy:1,skin:0,fps:60,qual:'high',pr:1.8,fog:150,shadSize:'2048',fpsShow:true,gyro:false,gyroMode:'ads',gyroSens:1.2,gyroSensX:1.2,gyroSensY:1.1,gyroInvX:false,gyroInvY:false,gyroDead:0.35,btnSize:1,btnOp:0.85,btnPos:{}};
 let SET=Object.assign({},DEF);
 try{const s=localStorage.getItem('br_set_v3');if(s)SET=Object.assign(SET,JSON.parse(s))}catch(e){}
 if(!SET.btnPos)SET.btnPos={};
@@ -611,7 +611,7 @@ try{const s=localStorage.getItem('br_money_v3');if(s!==null)MONEY=Math.max(0,+s|
 function saveMoney(){try{localStorage.setItem('br_money_v3',MONEY)}catch(e){}}
 
 const RARITY_ORDER=['Standart','Nadir','Destansı','Efsanevi','Kıyamet'];
-const RARITY_WEIGHT={Standart:42,Nadir:28,Destansı:16,Efsanevi:10,Kıyamet:4};
+const RARITY_WEIGHT={Standart:42,Nadir:28,Destansı:16,Efsanevi:10,'Kıyamet':4};
 const SKIN_THEMES=[
  {n:'Kömür Karbon',r:'Standart',c:0x32363d,acc:0x16181c,e:0x000000,hex:'#32363d',grad:'linear-gradient(135deg,#3b4048 0%,#181a1f 55%,#4e545e 100%)',pat:'carbon'},
  {n:'Çöl Kamuflajı',r:'Standart',c:0xc2ab7e,acc:0x7d6843,e:0x000000,hex:'#c2ab7e',grad:'linear-gradient(135deg,#d4bf94 0%,#8c754d 50%,#b39b6e 100%)',pat:'camo'},
@@ -1015,7 +1015,7 @@ function bld(dx,dz,w,d,h,ty,i,isShop){
  if(isShop){A(B(w*.6,1.2,.15),new THREE.MeshLambertMaterial({color:0xf5c542,emissive:0x664400}),0,2.8,d/2+.1)}
  G.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
  G.position.set(x,y,z);scene.add(G);
- BL.push({x,z,w,d,t:y+h});
+ BL.push({x,z,w,d,t:y+h,isBuilding:true});
  if(isShop&&!SHOP_POS.set){SHOP_POS.x=x;SHOP_POS.z=z;SHOP_POS.set=true}
 }
 const BLD_LIST=[[-10,-13.5,9,5.4,10.5,0],[-10,-6.5,9,5.4,3.6,2],[10,-13.5,9,5.4,3.8,1],[10,-6.5,9,5.4,9,0],[-10,6.5,9,5.4,3.5,1],[-10,13.5,9,5.4,12,0],[10,6.5,9,5.4,3.6,2],[10,13.5,9,5.4,4.2,1],[27,-10,5,6,3.4,1],[27,10,5,6,3.4,1],[-27,-10,5,6,3.4,1],[-27,10,5,6,3.4,2],[10,27,6,5,3.4,1],[-10,27,6,5,3.4,1],[10,-27,6,5,3.4,2],[-10,-27,6,5,3.4,1],[-30,-30,8,8,4.5,2],[-30,-22,6,5,3.8,2]];
@@ -1024,7 +1024,7 @@ rebuildBGrid();
 
 const VEH=[];
 function mkCar(c,ty){const G=new THREE.Group(),bl=MC(c),gl=MC(0x1b2630),bk=MC(0x0e0e10),sv=MC(0xb8bcc2),hl=MC(0xfff2c0),tl=MC(0xc41818),A=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);G.add(o);return o},B=(a,b,d)=>new THREE.BoxGeometry(a,b,d),L=[4.3,4.5,4.6][ty];if(ty==0){A(B(1.8,.55,L),bl,0,.58,0);A(B(1.74,.12,1.2),bl,0,.9,-1.5);A(B(1.74,.1,.9),bl,0,.9,1.65);A(B(1.5,.5,2.1),gl,0,1.14,.2);A(B(1.56,.07,1.9),bl,0,1.42,.2)}else if(ty==1){A(B(1.9,.7,L),bl,0,.68,0);A(B(1.7,.65,3),gl,0,1.35,.5);A(B(1.74,.08,2.9),bl,0,1.7,.5)}else{A(B(1.9,1.35,L),bl,0,1.02,0);A(B(1.92,.5,2.4),gl,0,1.5,-.7);A(B(1.84,.55,.06),gl,0,1.4,-L/2-.01)}for(const sx of[-1,1]){A(B(.3,.14,.06),hl,sx*.6,.74,-L/2-.02);A(B(.3,.12,.06),tl,sx*.65,.78,L/2+.02);for(const z of[-1.4,1.4]){A(new THREE.CylinderGeometry(.34,.34,.24,12),bk,sx*.93,.34,z).rotation.z=Math.PI/2;A(new THREE.CylinderGeometry(.18,.18,.26,10),sv,sx*.93,.34,z).rotation.z=Math.PI/2}}A(B(1.8,.2,.16),bk,0,.42,-L/2);A(B(1.8,.2,.16),bk,0,.42,L/2);return[bake(G),L]}
-[[-1.3,-14,1,0xb22222,0],[1.3,9,1,0x1f4e8c,1],[-1.3,24,1,0xdddddd,0],[-14,1.3,0,0xe0b020,0],[11,-1.3,0,0x2f7a3a,1],[-25,-1.3,0,0x6a2c8c,2],[18.7,-6,1,0x888888,0],[-18.7,15,1,0x222222,1],[6,21.3,0,0xc0c0c0,0],[-10,-21.3,0,0x1c6a8a,1]].forEach(([dx,dz,ns,c,ty])=>{const x=VX+dx,z=VZ+dz,y=gh(x,z),[g,L]=mkCar(c,ty),m=new THREE.Mesh(g,VM());m.castShadow=m.receiveShadow=true;m.position.set(x,y,z);m.rotation.y=ns?0:Math.PI/2;scene.add(m);BL.push({x,z,w:ns?1.9:L,d:ns?L:1.9,t:y+[1.45,1.7,2.35][ty]});VEH.push({x,z,y,rot:ns?0:Math.PI/2,L,ty,m})});
+[[-1.3,-14,1,0xb22222,0],[1.3,9,1,0x1f4e8c,1],[-1.3,24,1,0xdddddd,0],[-14,1.3,0,0xe0b020,0],[11,-1.3,0,0x2f7a3a,1],[-25,-1.3,0,0x6a2c8c,2],[18.7,-6,1,0x888888,0],[-18.7,15,1,0x222222,1],[6,21.3,0,0xc0c0c0,0],[-10,-21.3,0,0x1c6a8a,1]].forEach(([dx,dz,ns,c,ty])=>{const x=VX+dx,z=VZ+dz,y=gh(x,z),[g,L]=mkCar(c,ty),m=new THREE.Mesh(g,VM());m.castShadow=m.receiveShadow=true;m.position.set(x,y,z);m.rotation.y=ns?0:Math.PI/2;scene.add(m);BL.push({x,z,w:ns?1.9:L,d:ns?L:1.9,t:y+[1.45,1.7,2.35][ty],isBuilding:false});VEH.push({x,z,y,rot:ns?0:Math.PI/2,L,ty,m})});
 rebuildBGrid();
 
 const W=[{n:'P92',d:24,r:.2,m:15,sp:.005,a:0,rl:1},{n:'Vector',d:18,r:.07,m:35,sp:.025,a:1,rl:1.4},{n:'AKM',d:30,r:.11,m:30,sp:.012,a:1,rl:1.7},{n:'S12',d:15,r:.7,m:6,sp:.045,a:0,rl:1.8,p:8},{n:'Kar98',d:95,r:1.15,m:5,sp:.001,a:0,rl:2.0,z:1},{n:'Bıçak',d:55,r:.32,m:1,sp:.001,a:0,rl:0,melee:1}],TIP=[-.36,-.56,-.88,-.82,-1.08,-.5];
@@ -1112,7 +1112,7 @@ function syncShowcaseSkin(){
 function mkBot(x,z,isBoss,isDuo){
  const wi=isBoss?[2,4][Math.random()*2|0]:[0,1,1,2,2,2,3,4,5][Math.random()*9|0];
  const s=buildSoldierGroup(wi,CM[Math.random()*4|0]);
- const b={g:s.g,x,z,y:gh(x,z),hp:100,tx:x,tz:z,tt:0,cd:1.2+Math.random(),fl:0,dm:(isBoss?1.0:0.55+Math.random()*0.45)*BOT_CONFIG.damageMul,wi,n:isDuo?'Arkadaş':NAMES[nmi++%NAMES.length],legs:[s.l1,s.l2],mats:[s.mat],parts:[s.tm,s.hm,s.l1,s.l2],hs:[s.hm],isBoss,duo:isDuo,ai:0,aim:0,lod:false,lodT:0,_farModel:null};
+ const b={g:s.g,x,z,y:gh(x,z),hp:100,tx:x,tz:z,tt:0,cd:1.0+Math.random()*.6,fl:0,dm:(isBoss?1.0:0.65+Math.random()*0.4)*BOT_CONFIG.damageMul,wi,n:isDuo?'Arkadaş':NAMES[nmi++%NAMES.length],legs:[s.l1,s.l2],mats:[s.mat],parts:[s.tm,s.hm,s.l1,s.l2],hs:[s.hm],isBoss,duo:isDuo,ai:0,aim:0,lod:false,lodT:0,_farModel:null};
  b.parts.forEach(p=>{if(p)p.userData.bot=b});s.g.position.set(x,b.y,z);scene.add(s.g);return b;
 }
 
@@ -1122,6 +1122,19 @@ const BOMBS=[];
 let _partsCache=null,_partsDirty=true;
 function getBotParts(){if(_partsDirty){_partsCache=bots.filter(b=>b&&!b.dead).flatMap(b=>b.parts||[]);_partsDirty=false}return _partsCache}
 function inB(x,z,m){if(typeof x!=='number'||typeof z!=='number'||isNaN(x)||isNaN(z))return null;const gx=Math.floor(x/GRID),gz=Math.floor(z/GRID);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const arr=BGRID[(gx+dx)+','+(gz+dz)];if(!arr)continue;for(const b of arr)if(b&&Math.abs(x-b.x)<b.w/2+m&&Math.abs(z-b.z)<b.d/2+m)return b}return null}
+function inBuildingBlocked(x,z,m){
+ if(typeof x!=='number'||typeof z!=='number'||isNaN(x)||isNaN(z))return false;
+ const gx=Math.floor(x/GRID),gz=Math.floor(z/GRID);
+ for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+  const arr=BGRID[(gx+dx)+','+(gz+dz)];
+  if(!arr)continue;
+  for(const b of arr){
+   if(!b||!b.isBuilding)continue;
+   if(Math.abs(x-b.x)<b.w/2+m&&Math.abs(z-b.z)<b.d/2+m)return true;
+  }
+ }
+ return false;
+}
 function gY(x,z,y){const b=inB(x,z,0);return b&&y>=b.t-.5?Math.max(gh(x,z),b.t):gh(x,z)}
 function los(ax,ay,az,bx,by,bz){const d=Math.hypot(bx-ax,by-ay,bz-az),n=Math.ceil(d/1.2);for(let i=1;i<n;i++){const t=i/n;const px=ax+(bx-ax)*t,pz=az+(bz-az)*t,py=ay+(by-ay)*t;const bb=inB(px,pz,0);if(gh(px,pz)>py||(bb&&py<bb.t))return false}return true}
 function rayT(o,d,m){if(!o||!d)return m;for(let t=1;t<m;t+=1){const px=o.x+d.x*t,pz=o.z+d.z*t,py=o.y+d.y*t,bb=inB(px,pz,0);if(gh(px,pz)>py||(bb&&py<bb.t))return t}return m}
@@ -1620,8 +1633,8 @@ function applySet(){
  $('setSens').value=SET.sens;$('setAdsSens').value=SET.adsSens;$('setJoy').value=SET.joy;$('setSnd').checked=SET.snd;
  $('setFov').value=SET.fov;$('setFps').value=SET.fps;$('setQual').value=SET.qual;$('setPR').value=SET.pr;
  $('setShad2').checked=SET.shad;$('setShadSize').value=SET.shadSize||'2048';$('setFog').value=SET.fog;$('setFpsShow').checked=SET.fpsShow;
- $('setGyro').checked=SET.gyro;$('setGyroMode').value=SET.gyroMode;$('setGyroSens').value=SET.gyroSens;$('setGyroX').value=SET.gyroSensX||1;$('setGyroY').value=SET.gyroSensY||1;
- $('setGyroInvX').checked=!!SET.gyroInvX;$('setGyroInvY').checked=!!SET.gyroInvY;$('setGyroDead').value=SET.gyroDead||0.8;
+ $('setGyro').checked=SET.gyro;$('setGyroMode').value=SET.gyroMode;$('setGyroSens').value=SET.gyroSens;$('setGyroX').value=SET.gyroSensX||1.2;$('setGyroY').value=SET.gyroSensY||1.1;
+ $('setGyroInvX').checked=!!SET.gyroInvX;$('setGyroInvY').checked=!!SET.gyroInvY;$('setGyroDead').value=SET.gyroDead!==undefined?SET.gyroDead:0.35;
  $('setBtnSize').value=SET.btnSize;$('setBtnOp').value=SET.btnOp;
  R.setPixelRatio(Math.min(devicePixelRatio,SET.pr));scene.fog.far=SET.fog;scene.fog.near=SET.fog*0.4;
  sun.shadow.mapSize.set(+SET.shadSize||2048,+SET.shadSize||2048);
@@ -1654,8 +1667,8 @@ $('setShad2').onchange=e=>{SET.shad=e.target.checked;R.shadowMap.enabled=SET.sha
 $('setShadSize').onchange=e=>{SET.shadSize=e.target.value;sun.shadow.mapSize.set(+SET.shadSize,+SET.shadSize);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}saveSet()};
 $('setFog').oninput=e=>{SET.fog=+e.target.value;scene.fog.far=SET.fog;scene.fog.near=SET.fog*0.4;saveSet()};
 $('setFpsShow').onchange=e=>{SET.fpsShow=e.target.checked;saveSet()};
-$('setGyro').onchange=e=>{SET.gyro=e.target.checked;if(SET.gyro)requestGyro();else gyro.active=false;saveSet()};
-$('setGyroMode').onchange=e=>{SET.gyroMode=e.target.value;SET.gyro=SET.gyroMode!=='off';if(SET.gyro)requestGyro();saveSet()};
+$('setGyro').onchange=e=>{SET.gyro=e.target.checked;if(SET.gyro){if(SET.gyroMode==='off')SET.gyroMode='always';$('setGyroMode').value=SET.gyroMode;requestGyro()}else gyro.active=false;saveSet()};
+$('setGyroMode').onchange=e=>{SET.gyroMode=e.target.value;SET.gyro=SET.gyroMode!=='off';$('setGyro').checked=SET.gyro;if(SET.gyro)requestGyro();else gyro.active=false;saveSet()};
 $('setGyroSens').oninput=e=>{SET.gyroSens=+e.target.value;saveSet()};
 $('setGyroX').oninput=e=>{SET.gyroSensX=+e.target.value;saveSet()};
 $('setGyroY').oninput=e=>{SET.gyroSensY=+e.target.value;saveSet()};
@@ -1812,18 +1825,18 @@ function updBot(b,dt){
  const out=MODE==='br'&&Math.hypot((b.x||0)-N/2,(b.z||0)-N/2)>Z.r-3;
  if(b.tt<=0||Math.hypot((b.tx||0)-(b.x||0),(b.tz||0)-(b.z||0))<1){b.tt=2+Math.random()*3;if(out){b.tx=N/2+Math.random()*8-4;b.tz=N/2+Math.random()*8-4}else{b.tx=(b.x||0)+Math.random()*30-15;b.tz=(b.z||0)+Math.random()*30-15}}
  b.st=(b.st||0)-dt;
- if(b.st<=0){b.st=.35+Math.random()*.15;let bb=null,bd2=34;const ey=(b.y||0)+1.4;for(const t of _targets){if(!t||t.dead||t===b||(t.duo&&b===P)||(b.duo&&t===P)||(t===P&&(state!=='play'||DM_dead)))continue;const d=Math.hypot((t.x||0)-(b.x||0),(t.z||0)-(b.z||0));if(d<bd2&&los(b.x||0,ey,b.z||0,t.x||0,(t.y||0)+1.2,t.z||0)){bb=t;bd2=d}}b.tg=bb}
+ if(b.st<=0){b.st=.28+Math.random()*.12;let bb=null,bd2=38;const ey=(b.y||0)+1.4;for(const t of _targets){if(!t||t.dead||t===b||(t.duo&&b===P)||(b.duo&&t===P)||(t===P&&(state!=='play'||DM_dead)))continue;const d=Math.hypot((t.x||0)-(b.x||0),(t.z||0)-(b.z||0));if(d<bd2&&los(b.x||0,ey,b.z||0,t.x||0,(t.y||0)+1.2,t.z||0)){bb=t;bd2=d}}b.tg=bb}
  const best=b.tg&&!b.tg.dead&&(b.tg!==P||(state==='play'&&!DM_dead))?b.tg:null,bd=best?Math.hypot((best.x||0)-(b.x||0),(best.z||0)-(b.z||0)):0;
- const dx=(b.tx||0)-(b.x||0),dz=(b.tz||0)-(b.z||0),d=Math.hypot(dx,dz)||1,sp=best?1.15:2.85;
+ const dx=(b.tx||0)-(b.x||0),dz=(b.tz||0)-(b.z||0),d=Math.hypot(dx,dz)||1,sp=best?1.25:2.9;
  const nx=(b.x||0)+dx/d*sp*dt,nz=(b.z||0)+dz/d*sp*dt;let moving=false;
  if(gh(nx,nz)<=(b.y||0)+1.1&&gh(nx,nz)>WL-.4&&!inB(nx,nz,.6)){b.x=nx;b.z=nz;moving=true}else b.tt=0;
  b.y=gh(b.x,b.z);b.g.position.set(b.x,b.y,b.z);if(b._farModel)b._farModel.position.set(b.x,b.y+.8,b.z);
  const fx=best?((best.x||0)-b.x):dx,fz=best?((best.z||0)-b.z):dz;b.g.rotation.y=Math.atan2(-fx,-fz);
  if(moving&&!b.lod&&b.legs&&b.legs[0]&&b.legs[1]){b.legs[0].rotation.x=Math.sin(T*10)*.7;b.legs[1].rotation.x=-Math.sin(T*10)*.7;b.ai+=dt*10}else if(!b.lod&&b.legs&&b.legs[0]&&b.legs[1]){b.legs[0].rotation.x*=0.8;b.legs[1].rotation.x*=0.8}
- b.aim=best?Math.min(1,b.aim+dt*5):Math.max(0,b.aim-dt*5);
+ b.aim=best?Math.min(1,b.aim+dt*6):Math.max(0,b.aim-dt*5);
  if(!b.lod&&b.parts&&b.parts[0]&&b.parts[1]){b.parts[0].rotation.x=b.aim*.15;b.parts[1].rotation.x=b.aim*.15}
  b.cd-=dt;
- if(best&&b.cd<=0){b.cd=BCD[b.wi]*BOT_CONFIG.fireRateMul*(0.85+Math.random()*0.55);if(Math.random()<Math.max(.08,.48-bd/(b.wi==3?28:b.wi==4?160:75))){hurt(best,BDM[b.wi]*b.dm*(0.75+Math.random()*0.4),false,b);btr(b,best);sfxShot(b.wi,false)}}
+ if(best&&b.cd<=0){b.cd=BCD[b.wi]*BOT_CONFIG.fireRateMul*(0.85+Math.random()*0.35);if(Math.random()<Math.max(.14,.58-bd/(b.wi==3?30:b.wi==4?165:78))){hurt(best,BDM[b.wi]*b.dm*(0.85+Math.random()*0.35),false,b);btr(b,best);sfxShot(b.wi,false)}}
  if(MODE==='br'&&Math.hypot(b.x-N/2,b.z-N/2)>Z.r){b.hp-=4*dt;if(b.hp<=0){kill(b,false);return}}
  b.fl-=dt;if(!b.lod&&b.mats){const e=b.fl>0?0xff0000:0;b.mats.forEach(m=>{if(m&&m.emissive)m.emissive.setHex(e)})}
  b.g.updateMatrixWorld(true);
@@ -1832,12 +1845,12 @@ function updP(dt){
  if(state!=='play')return;
  bombCooldown=Math.max(0,bombCooldown-dt);
  if(SET.gyro&&gyro.active&&(SET.gyroMode==='always'||(SET.gyroMode==='ads'&&zoom))){
-  const kx=SET.gyroSens*(SET.gyroSensX||1)*1.15;
-  const ky=SET.gyroSens*(SET.gyroSensY||1)*1.15;
+  const kx=SET.gyroSens*(SET.gyroSensX||1.2)*1.25;
+  const ky=SET.gyroSens*(SET.gyroSensY||1.1)*1.25;
   const sx=SET.gyroInvX?-1:1, sy=SET.gyroInvY?-1:1;
   P.yaw-=gyro.yawVel*kx*dt*sx;
   P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-gyro.pitchVel*ky*dt*sy));
-  gyro.yawVel*=0.82;gyro.pitchVel*=0.82;
+  gyro.yawVel*=0.76;gyro.pitchVel*=0.76;
  }
  if(drive){
   if(!drive.m||typeof drive.x!=='number'||typeof drive.z!=='number'){drive=null}
@@ -1845,13 +1858,21 @@ function updP(dt){
    const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-mv.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+mv.x;
    let speed=0;
    if(f||s){
-    drive.rot=(drive.rot||0)-s*dt*1.8;
+    drive.rot=(drive.rot||0)-s*dt*1.85;
     speed=f>0?11:(f<0?-5:0);
     const sp=speed*dt;
     const nx=drive.x-Math.sin(drive.rot)*sp;
     const nz=drive.z-Math.cos(drive.rot)*sp;
     if(!isNaN(nx)&&!isNaN(nz)&&gh(nx,nz)>WL-.5){
-     drive.x=nx;drive.z=nz;drive.y=gh(drive.x,drive.z);
+     const carPad=1.45;
+     if(!inBuildingBlocked(nx,nz,carPad)){
+      drive.x=nx;drive.z=nz;
+     }else if(!inBuildingBlocked(nx,drive.z,carPad)){
+      drive.x=nx;
+     }else if(!inBuildingBlocked(drive.x,nz,carPad)){
+      drive.z=nz;
+     }
+     drive.y=gh(drive.x,drive.z);
      drive.m.position.set(drive.x,drive.y,drive.z);
      drive.m.rotation.y=drive.rot;
     }
@@ -2067,7 +2088,7 @@ applySet();setBodyMenuState(true);$('menu').style.display='flex';gun.visible=fal
 setTimeout(resizeRenderer,120);setTimeout(resizeRenderer,450);
 
 let fps=.016,last=performance.now(),lastFrame=0,fpsAcc=0,fpsCnt=0,fpsVal=60,skipRender=false,lastMpSync=0,initFrameCount=0;
-let gyro={active:false,listening:false,lastA:0,lastB:0,lastG:0,yawVel:0,pitchVel:0,deadzone:0.8,smooth:0.82};
+let gyro={active:false,listening:false,lastA:0,lastB:0,lastG:0,yawVel:0,pitchVel:0,deadzone:0.35,smooth:0.74};
 function requestGyro(){
  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
   DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted'){startGyro();msg('Jiroskop aktif')}else msg('Jiroskop izni verilmedi')}).catch(()=>startGyro());
@@ -2076,15 +2097,18 @@ function requestGyro(){
 function startGyro(){
  if(gyro.listening)return;gyro.listening=true;
  const handler=e=>{
-  if(!SET.gyro||state!=='play')return;
+  if(!SET.gyro||SET.gyroMode==='off'||state!=='play')return;
+  if(e.alpha===null&&e.beta===null&&e.gamma===null)return;
   let a=e.alpha||0,b=e.beta||0,g=e.gamma||0;
   if(!gyro.active){gyro.lastA=a;gyro.lastB=b;gyro.lastG=g;gyro.active=true;return}
   let da=a-gyro.lastA,db=b-gyro.lastB,dg=g-gyro.lastG;
   if(da>180)da-=360;if(da<-180)da+=360;
-  const dz=SET.gyroDead||0.8;
-  if(Math.abs(dg)<dz)dg=0;if(Math.abs(db)<dz)db=0;
-  gyro.yawVel=gyro.yawVel*gyro.smooth+dg*(1-gyro.smooth);
-  gyro.pitchVel=gyro.pitchVel*gyro.smooth+db*(1-gyro.smooth);
+  if(Math.abs(da)>45||Math.abs(db)>45||Math.abs(dg)>45){gyro.lastA=a;gyro.lastB=b;gyro.lastG=g;return}
+  const dz=SET.gyroDead!==undefined?SET.gyroDead:0.35;
+  const yawInput=Math.abs(dg)>dz?dg:(Math.abs(da)>dz*1.4?da*0.45:0);
+  const pitchInput=Math.abs(db)>dz?db:0;
+  gyro.yawVel=gyro.yawVel*gyro.smooth+yawInput*(1-gyro.smooth);
+  gyro.pitchVel=gyro.pitchVel*gyro.smooth+pitchInput*(1-gyro.smooth);
   gyro.lastA=a;gyro.lastB=b;gyro.lastG=g;
  };
  addEventListener('deviceorientation',handler,true);
