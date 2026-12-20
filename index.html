@@ -11,8 +11,8 @@ window.onerror=function(msg,url,line,col){
 </script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#05070a;color:#fff;font:700 13px 'Segoe UI',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-canvas#c{position:fixed;left:0;top:0;width:100%;height:100%;min-width:100vw;min-height:100vh;min-height:100dvh;display:block;background:#05070a}
+html,body{margin:0;padding:0;width:100vw;height:100vh;height:100dvh;min-width:100vw;min-height:100dvh;overflow:hidden;background:#05070a !important;color:#fff;font:700 13px 'Segoe UI',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#c{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;background:#05070a !important}
 .h{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000}
 body.in-menu .h,body.in-menu .btn,body.in-menu #cr,body.in-menu #jr,body.in-menu #dm{display:none !important}
 #tl{left:calc(10px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));line-height:1.5}
@@ -52,14 +52,14 @@ body.t .btn{display:flex}
 #bC{right:calc(142px + env(safe-area-inset-right,0px))}#bE{right:calc(196px + env(safe-area-inset-right,0px))}
 #bS{right:calc(250px + env(safe-area-inset-right,0px))}#bZ{right:calc(304px + env(safe-area-inset-right,0px))}
 #bM{right:calc(358px + env(safe-area-inset-right,0px));background:#f5c542;color:#1a1206;font-weight:900}
-#rot{position:fixed;inset:0;background:#000e;z-index:9;display:none;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:30px}
+#rot{position:fixed;inset:0;background:#05070a;z-index:9;display:none;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:30px}
 @media (orientation:portrait){body.t #rot{display:flex}}
 #jr{position:fixed;width:100px;height:100px;margin:-50px;border-radius:50%;border:2px solid #fff6;display:none;pointer-events:none;z-index:6}
 #jk{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:#fff6}
 .chip{display:inline-block;background:#000a;border:1px solid #fff3;border-radius:14px;padding:3px 10px;margin:0 4px 5px 0;font-size:13px}
 
 /* Ana Menü */
-#menu{position:fixed;left:0;top:0;width:100%;height:100%;min-width:100vw;min-height:100vh;min-height:100dvh;display:none;flex-direction:column;justify-content:space-between;z-index:20;pointer-events:none;padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+#menu{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:none;flex-direction:column;justify-content:space-between;z-index:20;pointer-events:none;background:transparent;padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
 #menu *{pointer-events:auto}
 .pgTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .pgProfile{display:flex;align-items:center;gap:8px;background:rgba(12,18,28,.82);border:2px solid #69a7ff;border-radius:10px;padding:5px 10px;box-shadow:0 3px 0 #15263d}
@@ -73,7 +73,6 @@ body.t .btn{display:flex}
 .pgCurr.gem{border-color:#4fc3f799;color:#81d4fa}
 .pgGearBtn{width:36px;height:36px;border-radius:9px;background:linear-gradient(180deg,#cfd8dc,#78909c);border:2px solid #ffffffaa;box-shadow:0 3px 0 #37474f;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 
-/* Sol sütun biraz aşağı kaydırıldı */
 .pgLeftRail{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:56%;transform:translateY(-45%);display:flex;flex-direction:column;gap:8px;z-index:22}
 .pgSideBtn{position:relative;width:78px;height:64px;border-radius:11px;border:2px solid #ffe082;background:linear-gradient(180deg,#ffca28 0%,#f57c00 100%);box-shadow:0 4px 0 #8d3b00,0 6px 14px #0009;color:#fff;text-shadow:0 1px 2px #000;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;font-size:11px;transition:transform .08s}
 .pgSideBtn:active{transform:translateY(2px)}
@@ -156,7 +155,7 @@ body.t .btn{display:flex}
 .spinnerMarker{position:absolute;top:0;bottom:0;left:50%;width:3px;background:#ff3b3b;transform:translateX(-50%);z-index:5;box-shadow:0 0 10px #ff3b3b}
 .spinnerTrack{display:flex;align-items:center;height:100%;gap:8px;padding:0 16px;will-change:transform}
 .spinTile{min-width:116px;height:96px;border-radius:10px;border:2px solid #ffffff30;background:#141c17;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex-shrink:0}
-.spinTile .swatch{width:34px;height:14px;border-radius:4px;border:1px solid #fff6}
+.spinTile .swatch{width:38px;height:16px;border-radius:5px;border:1px solid #fff7}
 .spinTile b{font-size:11px;line-height:1.15}
 .spinTile small{font-size:9px;font-weight:800}
 .spinTile.winner{transform:scale(1.07);box-shadow:0 0 22px #f5c542aa}
@@ -164,12 +163,12 @@ body.t .btn{display:flex}
 
 #skinPreviewBox{width:min(720px,96vw);background:#ffffff0d;border:1px solid #ffffff24;border-radius:12px;padding:12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .spLeft{display:flex;align-items:center;gap:12px}
-#spSwatch{width:72px;height:44px;border-radius:8px;border:2px solid #fff5;background:#55585e;transition:box-shadow .2s}
-#skinGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px;width:min(720px,96vw)}
+#spSwatch{width:84px;height:48px;border-radius:9px;border:2px solid #fff5;background:#26292e;transition:box-shadow .2s}
+#skinGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:9px;width:min(720px,96vw)}
 .skinCard{background:#ffffff0d;border:1px solid #ffffff22;border-radius:11px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px;cursor:pointer}
-.skinCard.locked{opacity:.55}
+.skinCard.locked{opacity:.48}
 .skinCard.equipped{border-color:#5cc84a;box-shadow:0 0 14px #5cc84a44;background:#5cc84a18}
-.skinColorBar{height:22px;border-radius:6px;border:1px solid #ffffff35}
+.skinColorBar{height:26px;border-radius:7px;border:1px solid #ffffff35}
 .rarityTag{font-size:10px;font-weight:900;padding:2px 6px;border-radius:5px;display:inline-block;width:fit-content}
 .r-Standart{background:#7d8590;color:#fff}
 .r-Nadir{background:#2979ff;color:#fff}
@@ -291,7 +290,7 @@ body.t .btn{display:flex}
     <small id="spWeapon" style="opacity:.8">Silah: P92</small>
    </div>
   </div>
-  <div id="spStatus" style="font-size:12px;color:#ffd84a">Bir desene tıkla veya kuşan</div>
+  <div id="spStatus" style="font-size:12px;color:#ffd84a">Sadece sahip olduğun skinleri kuşanabilirsin</div>
  </div>
  <div class="tabBar" id="skinWeaponTabs"></div>
  <div class="tabBar" id="skinRarityTabs"></div>
@@ -451,20 +450,21 @@ const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,250);cam.rota
 const hemi=new THREE.HemisphereLight(0xdde8ff,0x4a5a3a,.85);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d0,.95);sun.position.set(30,60,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 {const c=sun.shadow.camera;c.left=c.bottom=-35;c.right=c.top=35;c.near=1;c.far=160;sun.shadow.bias=-.0006}scene.add(sun,sun.target);
+
 function resizeRenderer(){
  const w=Math.max(1,window.innerWidth||document.documentElement.clientWidth||320);
  const h=Math.max(1,window.innerHeight||document.documentElement.clientHeight||240);
  R.setSize(w,h,false);
- cv.style.width='100%';
- cv.style.height='100%';
+ cv.style.width='100vw';
+ cv.style.height='100vh';
  cam.aspect=w/h;
  cam.updateProjectionMatrix();
 }
 resizeRenderer();
 addEventListener('DOMContentLoaded',resizeRenderer);
-addEventListener('load',()=>{resizeRenderer();setTimeout(resizeRenderer,100)});
+addEventListener('load',()=>{resizeRenderer();setTimeout(resizeRenderer,80);setTimeout(resizeRenderer,250)});
 addEventListener('resize',resizeRenderer);
-addEventListener('orientationchange',()=>setTimeout(resizeRenderer,150));
+addEventListener('orientationchange',()=>{resizeRenderer();setTimeout(resizeRenderer,150);setTimeout(resizeRenderer,400)});
 
 const DEF={sens:1,snd:true,shad:true,fov:75,joy:1,skin:0,fps:60,qual:'high',pr:2.0,fog:150,shadSize:'2048',fpsShow:true,gyro:false,gyroMode:'ads',gyroSens:1,gyroSensX:1,gyroSensY:1,gyroInvX:false,gyroInvY:false,gyroDead:0.8,btnSize:1,btnOp:0.8,btnPos:{}};
 let SET=Object.assign({},DEF);
@@ -485,22 +485,23 @@ function saveMoney(){try{localStorage.setItem('br_money',MONEY)}catch(e){}}
 
 const RARITY_ORDER=['Standart','Nadir','Destansı','Efsanevi','Kıyamet'];
 const RARITY_WEIGHT={Standart:42,Nadir:28,Destansı:16,Efsanevi:10,Kıyamet:4};
+// Her temada ana renk (c), ikinci detaylı desen/metal rengi (acc), parlama (e), CSS gradyan (grad) ve detay stili (pat) bulunur
 const SKIN_THEMES=[
- {n:'Kömür Gri',r:'Standart',c:0x55585e,e:0x000000,hex:'#55585e'},
- {n:'Kum Rengi',r:'Standart',c:0xb8a47e,e:0x000000,hex:'#b8a47e'},
- {n:'Çelik',r:'Standart',c:0x8c96a0,e:0x000000,hex:'#8c96a0'},
- {n:'Yosun',r:'Standart',c:0x5e7346,e:0x000000,hex:'#5e7346'},
- {n:'Toprak',r:'Standart',c:0x7a5438,e:0x000000,hex:'#7a5438'},
- {n:'Kobalt',r:'Nadir',c:0x2979ff,e:0x071a3b,hex:'#2979ff'},
- {n:'Deniz',r:'Nadir',c:0x0097a7,e:0x04272b,hex:'#0097a7'},
- {n:'Çam Yeşili',r:'Nadir',c:0x1b8a5a,e:0x062417,hex:'#1b8a5a'},
- {n:'Alev Kırmızısı',r:'Destansı',c:0xd81b60,e:0x2b0513,hex:'#d81b60'},
- {n:'Mor Sis',r:'Destansı',c:0x8e24aa,e:0x1f0626,hex:'#8e24aa'},
- {n:'Turuncu Şok',r:'Destansı',c:0xef6c00,e:0x2b1300,hex:'#ef6c00'},
- {n:'Altın Varak',r:'Efsanevi',c:0xffb300,e:0x3b2800,hex:'#ffb300'},
- {n:'Zümrüt Kral',r:'Efsanevi',c:0x00e676,e:0x003319,hex:'#00e676'},
- {n:'Kıyamet Alevi',r:'Kıyamet',c:0xff1744,e:0x4a000e,hex:'#ff1744'},
- {n:'Void Neon',r:'Kıyamet',c:0x00e5ff,e:0x002d36,hex:'#00e5ff'}
+ {n:'Kömür Karbon',r:'Standart',c:0x32363d,acc:0x16181c,e:0x000000,hex:'#32363d',grad:'linear-gradient(135deg,#3b4048 0%,#181a1f 55%,#4e545e 100%)',pat:'carbon'},
+ {n:'Çöl Kamuflajı',r:'Standart',c:0xc2ab7e,acc:0x7d6843,e:0x000000,hex:'#c2ab7e',grad:'linear-gradient(135deg,#d4bf94 0%,#8c754d 50%,#b39b6e 100%)',pat:'camo'},
+ {n:'Titanyum Döküm',r:'Standart',c:0x8c95a0,acc:0x4a515a,e:0x000000,hex:'#8c95a0',grad:'linear-gradient(135deg,#adb6c2 0%,#565e68 55%,#96a0ac 100%)',pat:'steel'},
+ {n:'Orman Taktik',r:'Standart',c:0x4f693e,acc:0x2b3b20,e:0x000000,hex:'#4f693e',grad:'linear-gradient(135deg,#63804e 0%,#2d3d22 55%,#475e37 100%)',pat:'camo'},
+ {n:'Ceviz Ahşap',r:'Standart',c:0x7c4d2b,acc:0x3d2412,e:0x000000,hex:'#7c4d2b',grad:'linear-gradient(135deg,#965e36 0%,#422714 55%,#6e4324 100%)',pat:'wood'},
+ {n:'Kobalt Strike',r:'Nadir',c:0x1e6cff,acc:0x0b2559,e:0x081e4a,hex:'#1e6cff',grad:'linear-gradient(135deg,#4d8dff 0%,#0f3c99 55%,#2979ff 100%)',pat:'stripe'},
+ {n:'Okyanus Dalga',r:'Nadir',c:0x0097a7,acc:0x043940,e:0x03282e,hex:'#0097a7',grad:'linear-gradient(135deg,#26c6da 0%,#064e57 55%,#00acc1 100%)',pat:'stripe'},
+ {n:'Zümrüt Taktik',r:'Nadir',c:0x1b8a5a,acc:0x093823,e:0x052416,hex:'#1b8a5a',grad:'linear-gradient(135deg,#2ecc71 0%,#0b4229 55%,#1e9e66 100%)',pat:'camo'},
+ {n:'Yakut Kırmızı',r:'Destansı',c:0xd81b60,acc:0x4a0620,e:0x330416,hex:'#d81b60',grad:'linear-gradient(135deg,#ff4d8d 0%,#5c0828 55%,#e91e63 100%)',pat:'flame'},
+ {n:'Kraliyet Moru',r:'Destansı',c:0x8e24aa,acc:0x32083d,e:0x24052c,hex:'#8e24aa',grad:'linear-gradient(135deg,#c75ce6 0%,#3d094b 55%,#9c27b0 100%)',pat:'stripe'},
+ {n:'Magma Turuncu',r:'Destansı',c:0xef6c00,acc:0x4d2000,e:0x361600,hex:'#ef6c00',grad:'linear-gradient(135deg,#ffa033 0%,#5c2600 55%,#ff7b00 100%)',pat:'flame'},
+ {n:'İmparator Altın',r:'Efsanevi',c:0xffb300,acc:0x5c3d00,e:0x422b00,hex:'#ffb300',grad:'linear-gradient(135deg,#fff099 0%,#7a5200 45%,#ffc400 75%,#ffe066 100%)',pat:'gold'},
+ {n:'Ejder Zümrütü',r:'Efsanevi',c:0x00e676,acc:0x004d26,e:0x00381b,hex:'#00e676',grad:'linear-gradient(135deg,#80ffb8 0%,#00592c 50%,#00e676 100%)',pat:'gold'},
+ {n:'Kıyamet Alevi',r:'Kıyamet',c:0xff1744,acc:0x2b0008,e:0x590012,hex:'#ff1744',grad:'linear-gradient(135deg,#ff6b88 0%,#1a0005 45%,#ff1744 75%,#ff9eb3 100%)',pat:'doom'},
+ {n:'Siber Plazma',r:'Kıyamet',c:0x00e5ff,acc:0x041e26,e:0x003a47,hex:'#00e5ff',grad:'linear-gradient(135deg,#99f5ff 0%,#05222b 45%,#00e5ff 75%,#80efff 100%)',pat:'doom'}
 ];
 const W_NAMES=['P92','Vector','AKM','S12','Kar98','Bıçak'];
 const ALL_SKINS=[];
@@ -515,21 +516,39 @@ for(let wi=0;wi<6;wi++){
    name:W_NAMES[wi]+' '+th.n,
    rarity:th.r,
    color:th.c,
+   accent:th.acc,
    emissive:th.e,
-   hex:th.hex
+   hex:th.hex,
+   grad:th.grad,
+   pat:th.pat
   });
  }
 }
+
+// Sadece gerçekten sahip olunan skinler burada tutulur; varsayılan olarak boş başlar
 let SKIN_STATE={owned:[],equipped:{0:null,1:null,2:null,3:null,4:null,5:null}};
 try{
- const s=localStorage.getItem('br_skins_v1');
+ const s=localStorage.getItem('br_skins_v2');
  if(s){
   const parsed=JSON.parse(s);
-  if(Array.isArray(parsed.owned))SKIN_STATE.owned=parsed.owned.filter(id=>ALL_SKINS.some(x=>x.id===id));
-  if(parsed.equipped&&typeof parsed.equipped==='object')SKIN_STATE.equipped=Object.assign({0:null,1:null,2:null,3:null,4:null,5:null},parsed.equipped);
+  if(Array.isArray(parsed.owned)){
+   SKIN_STATE.owned=parsed.owned.filter(id=>ALL_SKINS.some(x=>x.id===id));
+  }
+  if(parsed.equipped&&typeof parsed.equipped==='object'){
+   for(let wi=0;wi<6;wi++){
+    const eqId=parsed.equipped[wi];
+    const sk=eqId?ALL_SKINS.find(x=>x.id===eqId&&x.wi===wi):null;
+    SKIN_STATE.equipped[wi]=(sk&&SKIN_STATE.owned.includes(sk.id))?sk.id:null;
+   }
+  }
  }
 }catch(e){}
-function saveSkins(){try{localStorage.setItem('br_skins_v1',JSON.stringify(SKIN_STATE))}catch(e){}}
+function saveSkins(){try{localStorage.setItem('br_skins_v2',JSON.stringify(SKIN_STATE))}catch(e){}}
+function getEquippedSkin(wi){
+ const eqId=SKIN_STATE.equipped[wi];
+ if(!eqId||!SKIN_STATE.owned.includes(eqId))return null;
+ return ALL_SKINS.find(x=>x.id===eqId&&x.wi===wi)||null;
+}
 
 const ACHS=[{id:'first',n:'İlk Kan',d:'Bir düşman öldür',i:'🩸',c:()=>STATS.bestKills>=1},{id:'k10',n:'Katil',d:'10 kill',i:'💀',c:()=>STATS.bestKills>=10},{id:'k20',n:'Savaş Lordu',d:'20 kill',i:'⚔️',c:()=>STATS.bestKills>=20},{id:'win1',n:'İlk Zafer',d:'Bir maç kazan',i:'🏆',c:()=>STATS.wins>=1},{id:'win5',n:'Şampiyon',d:'5 maç kazan',i:'👑',c:()=>STATS.wins>=5},{id:'surv',n:'Hayatta Kalan',d:'180 sn',i:'⏱️',c:()=>STATS.bestTime>=180},{id:'g10',n:'Deneyimli',d:'10 maç',i:'🎮',c:()=>STATS.games>=10}];
 function rankPoints(){return STATS.wins*100+STATS.bestKills*20+STATS.games*5+XP.lvl*15}
@@ -700,29 +719,114 @@ function mkCar(c,ty){const G=new THREE.Group(),bl=MC(c),gl=MC(0x1b2630),bk=MC(0x
 [[-1.3,-14,1,0xb22222,0],[1.3,9,1,0x1f4e8c,1],[-1.3,24,1,0xdddddd,0],[-14,1.3,0,0xe0b020,0],[11,-1.3,0,0x2f7a3a,1],[-25,-1.3,0,0x6a2c8c,2],[18.7,-6,1,0x888888,0],[-18.7,15,1,0x222222,1],[6,21.3,0,0xc0c0c0,0],[-10,-21.3,0,0x1c6a8a,1]].forEach(([dx,dz,ns,c,ty])=>{const x=VX+dx,z=VZ+dz,y=gh(x,z),[g,L]=mkCar(c,ty),m=new THREE.Mesh(g,VM());m.castShadow=m.receiveShadow=true;m.position.set(x,y,z);m.rotation.y=ns?0:Math.PI/2;scene.add(m);BL.push({x,z,w:ns?1.9:L,d:ns?L:1.9,t:y+[1.45,1.7,2.35][ty]});VEH.push({x,z,y,rot:ns?0:Math.PI/2,L,ty,m})});
 rebuildBGrid();
 
+// Detaylı 3D silah modelleri: gövde (body), aksan/namlu şeridi (accent) ve mekanik parçalar (grip/mag/sight)
 const W=[{n:'P92',d:24,r:.2,m:15,sp:.005,a:0,rl:1},{n:'Vector',d:18,r:.07,m:35,sp:.025,a:1,rl:1.4},{n:'AKM',d:30,r:.11,m:30,sp:.012,a:1,rl:1.7},{n:'S12',d:15,r:.7,m:6,sp:.045,a:0,rl:1.8,p:8},{n:'Kar98',d:95,r:1.15,m:5,sp:.001,a:0,rl:2.0,z:1},{n:'Bıçak',d:55,r:.32,m:1,sp:.001,a:0,rl:0,melee:1}],TIP=[-.36,-.56,-.88,-.82,-1.08,-.5];
-const gun=new THREE.Group(),GM=[],MT=c=>new THREE.MeshLambertMaterial({color:c}),metal=MT(0x2b2d31),wood=MT(0x7a4a22),silver=MT(0xa5abb3),black=MT(0x16171a),olive=MT(0x4b5a36);
-const BX=(g,w,h,d,m,x,y,z,rx)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;g.add(o);return o};
-const CY=(g,r,l,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,10),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);g.add(o);return o};
-const GB=[g=>{BX(g,.07,.1,.32,metal,0,0,-.1);BX(g,.072,.03,.3,silver,0,.06,-.1);BX(g,.06,.17,.08,black,0,-.12,.03,.2);CY(g,.015,.1,black,0,.02,-.3)},g=>{BX(g,.08,.12,.4,metal,0,0,-.1);BX(g,.06,.22,.07,black,0,-.15,-.02);BX(g,.06,.14,.07,black,0,-.12,.13,.2);CY(g,.03,.22,black,0,.01,-.45);BX(g,.04,.05,.2,black,0,.02,.25);BX(g,.03,.04,.1,silver,0,.08,-.1)},g=>{BX(g,.08,.11,.5,metal,0,0,-.05);BX(g,.09,.1,.28,wood,0,-.01,-.42);CY(g,.016,.3,silver,0,.02,-.72);BX(g,.06,.22,.08,black,0,-.15,-.14,.35);BX(g,.07,.14,.07,wood,0,-.1,.12,.2);BX(g,.08,.14,.34,wood,0,-.03,.4);BX(g,.02,.06,.02,silver,0,.07,-.85)},g=>{CY(g,.025,.62,metal,0,.02,-.5);CY(g,.022,.55,silver,0,-.025,-.48);BX(g,.08,.07,.22,wood,0,-.05,-.42);BX(g,.08,.12,.3,metal,0,0,-.05);BX(g,.07,.13,.42,wood,0,-.03,.3,.1)},g=>{CY(g,.02,.9,black,0,.02,-.62);BX(g,.08,.1,.45,olive,0,0,-.05);BX(g,.07,.14,.42,olive,0,-.03,.32,.1);CY(g,.032,.3,black,0,.12,-.12);CY(g,.042,.05,metal,0,.12,-.28);CY(g,.042,.05,metal,0,.12,.04);BX(g,.03,.03,.1,silver,.06,.04,0)},g=>{BX(g,.04,.12,.4,silver,0,0,-.25);BX(g,.07,.05,.16,black,0,-.02,.05)}];
+const gun=new THREE.Group(),GM=[],MT=c=>new THREE.MeshStandardMaterial({color:c,roughness:.35,metalness:.55});
+const metal=MT(0x2b2e34),wood=MT(0x7c4d2b),silver=MT(0xb8c0c8),black=MT(0x14161a),olive=MT(0x4f693e);
+const BX=(g,w,h,d,m,x,y,z,rx,role)=>{const mat=m.clone();const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);if(rx)o.rotation.x=rx;o.userData.role=role||'detail';g.add(o);return o};
+const CY=(g,r,l,m,x,y,z,role)=>{const mat=m.clone();const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,12),mat);o.rotation.x=Math.PI/2;o.position.set(x,y,z);o.userData.role=role||'detail';g.add(o);return o};
+
+const GB=[
+ // P92 (detaylı sürgü, namlu, nişangah, kabza)
+ g=>{
+  BX(g,.072,.095,.33,metal,0,0,-.1,0,'body');
+  BX(g,.076,.028,.31,silver,0,.058,-.1,0,'accent');
+  BX(g,.016,.02,.025,silver,0,.078,.03,0,'detail');
+  BX(g,.016,.02,.025,silver,0,.078,-.23,0,'detail');
+  BX(g,.058,.175,.078,black,0,-.12,.03,.22,'grip');
+  CY(g,.015,.12,silver,0,.015,-.31,'barrel');
+ },
+ // Vector (üst ray, namlu kalkanı, uzatılmış şarjör, dipçik)
+ g=>{
+  BX(g,.082,.115,.42,metal,0,0,-.1,0,'body');
+  BX(g,.064,.022,.36,silver,0,.068,-.11,0,'accent');
+  BX(g,.056,.23,.068,black,0,-.155,-.03,0,'detail');
+  BX(g,.056,.14,.068,black,0,-.12,.13,.2,'grip');
+  CY(g,.026,.22,silver,0,.008,-.44,'barrel');
+  BX(g,.042,.055,.22,black,0,.02,.25,0,'detail');
+ },
+ // AKM (kavisli şarjör, el kundağı, dipçik, gaz borusu)
+ g=>{
+  BX(g,.082,.112,.52,metal,0,0,-.05,0,'body');
+  BX(g,.094,.095,.28,wood,0,-.01,-.42,0,'accent');
+  BX(g,.086,.02,.24,silver,0,.062,-.42,0,'accent');
+  CY(g,.016,.32,silver,0,.018,-.73,'barrel');
+  BX(g,.056,.24,.082,black,0,-.16,-.15,.38,'detail');
+  BX(g,.066,.14,.07,wood,0,-.1,.12,.2,'grip');
+  BX(g,.078,.145,.36,wood,0,-.03,.42,0,'accent');
+  BX(g,.02,.06,.02,silver,0,.07,-.86,0,'detail');
+ },
+ // S12 (çift namlu, kundağı, tüfek dipçiği, nişan hattı)
+ g=>{
+  CY(g,.024,.64,silver,0,.022,-.5,'barrel');
+  CY(g,.022,.56,metal,0,-.022,-.48,'barrel');
+  BX(g,.084,.072,.24,wood,0,-.052,-.42,0,'accent');
+  BX(g,.082,.12,.3,metal,0,0,-.05,0,'body');
+  BX(g,.072,.135,.44,wood,0,-.03,.32,.1,'accent');
+  BX(g,.016,.022,.02,silver,0,.048,-.78,0,'detail');
+ },
+ // Kar98 (uzun keskin nişancı namlusu, dürbün, kundak)
+ g=>{
+  CY(g,.019,.92,silver,0,.02,-.62,'barrel');
+  BX(g,.082,.098,.46,olive,0,0,-.05,0,'body');
+  BX(g,.086,.024,.38,metal,0,.055,-.12,0,'accent');
+  BX(g,.072,.145,.44,olive,0,-.03,.33,.1,'accent');
+  CY(g,.032,.31,black,0,.122,-.12,'detail');
+  CY(g,.043,.052,silver,0,.122,-.28,'detail');
+  CY(g,.043,.052,silver,0,.122,.04,'detail');
+  BX(g,.028,.028,.11,silver,.062,.038,0,'detail');
+ },
+ // Bıçak (çelik bıçak, oluk, kabza ve balçak)
+ g=>{
+  BX(g,.038,.125,.42,silver,0,0,-.26,0,'body');
+  BX(g,.042,.022,.34,metal,0,.02,-.26,0,'accent');
+  BX(g,.076,.056,.17,black,0,-.02,.05,0,'grip');
+ }
+];
 GB.forEach(f=>{const g=new THREE.Group();f(g);gun.add(g);GM.push(g)});
+
+// Gerçekçi & detaylı skin uygulama: yalnızca kușanılan skin uygulanır; yoksa orijinal haline döner
 function applyWeaponSkinVisual(wi){
  const g=GM[wi];if(!g)return;
- const eqId=SKIN_STATE.equipped[wi];
- const sk=eqId?ALL_SKINS.find(x=>x.id===eqId):null;
+ const sk=getEquippedSkin(wi);
  g.traverse(m=>{
   if(!m.isMesh)return;
   if(!m.userData._origColor)m.userData._origColor=m.material.color.getHex();
+  if(!m.userData._origRough)m.userData._origRough=m.material.roughness!==undefined?m.material.roughness:0.4;
+  if(!m.userData._origMetal)m.userData._origMetal=m.material.metalness!==undefined?m.material.metalness:0.5;
   if(!m.userData._origEmissive)m.userData._origEmissive=m.material.emissive?m.material.emissive.getHex():0;
+
   if(sk){
-   m.material.color.setHex(sk.color);
-   if(m.material.emissive)m.material.emissive.setHex(sk.emissive||0);
+   const role=m.userData.role||'detail';
+   if(role==='body'){
+    m.material.color.setHex(sk.color);
+    m.material.roughness=sk.rarity==='Kıyamet'||sk.rarity==='Efsanevi'?0.22:0.35;
+    m.material.metalness=0.65;
+   }else if(role==='accent'){
+    m.material.color.setHex(sk.accent||sk.color);
+    m.material.roughness=0.2;
+    m.material.metalness=0.8;
+   }else if(role==='barrel'){
+    m.material.color.setHex(sk.rarity==='Efsanevi'||sk.rarity==='Kıyamet'?sk.color:0xc8d0d8);
+    m.material.roughness=0.18;
+    m.material.metalness=0.88;
+   }else{
+    m.material.color.setHex(m.userData._origColor);
+    m.material.roughness=m.userData._origRough;
+    m.material.metalness=m.userData._origMetal;
+   }
+   if(m.material.emissive){
+    m.material.emissive.setHex((role==='body'||role==='accent')?(sk.emissive||0):0);
+   }
   }else{
    m.material.color.setHex(m.userData._origColor);
+   m.material.roughness=m.userData._origRough;
+   m.material.metalness=m.userData._origMetal;
    if(m.material.emissive)m.material.emissive.setHex(m.userData._origEmissive);
   }
  });
 }
+
 const FL=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),new THREE.MeshBasicMaterial({color:0xffdd66,transparent:true,opacity:.9,depthWrite:false}));FL.visible=false;gun.add(FL);
 gun.position.set(.25,-.22,-.55);cam.add(gun);
 
@@ -750,16 +854,23 @@ function buildSoldierGroup(wi,palette){
  return {g,tm,hm,l1,l2,mat,gg};
 }
 
-// Menüdeki karakter: yüzü kameraya dönük ve silah tutuyor
+// Menüdeki vitrin karakteri: sadece kușanılan skin varsa onun rengini gösterir
 const heroShowcase=buildSoldierGroup(2,[0x283593,0x1a237e]);
 heroShowcase.g.visible=false;
 scene.add(heroShowcase.g);
 function syncShowcaseSkin(){
- const eqId=SKIN_STATE.equipped[2]||SKIN_STATE.equipped[0];
- const sk=eqId?ALL_SKINS.find(x=>x.id===eqId):null;
+ const eqSkin=getEquippedSkin(2)||getEquippedSkin(0);
  heroShowcase.gg.traverse(m=>{
   if(!m.isMesh)return;
-  if(sk)m.material.color.setHex(sk.color);
+  if(!m.userData._baseHex)m.userData._baseHex=m.material.color.getHex();
+  if(eqSkin){
+   const role=m.userData.role||'detail';
+   if(role==='body')m.material.color.setHex(eqSkin.color);
+   else if(role==='accent'||role==='barrel')m.material.color.setHex(eqSkin.accent||eqSkin.color);
+   else m.material.color.setHex(m.userData._baseHex);
+  }else{
+   m.material.color.setHex(m.userData._baseHex);
+  }
  });
 }
 
@@ -849,7 +960,7 @@ function openCaseWithAnimation(caseId){
   track.style.transition='none';
   track.style.transform='translateX(0px)';
   track.innerHTML=tiles.map((sk,idx)=>'<div class="spinTile" data-idx="'+idx+'" style="border-color:'+sk.hex+'">'+
-   '<div class="swatch" style="background:'+sk.hex+'"></div>'+
+   '<div class="swatch" style="background:'+sk.grad+'"></div>'+
    '<b>'+sk.name+'</b>'+
    '<small style="color:'+sk.hex+'">'+sk.rarity+'</small>'+
   '</div>').join('');
@@ -875,9 +986,10 @@ function openCaseWithAnimation(caseId){
     const alreadyOwned=SKIN_STATE.owned.includes(winSkin.id);
     if(!alreadyOwned){
      SKIN_STATE.owned.push(winSkin.id);
+     SKIN_STATE.equipped[winSkin.wi]=winSkin.id;
      saveSkins();
      snd(880,.18,.1,'sine',1.35);
-     $('caseResultBox').innerHTML='<span class="rarityTag r-'+winSkin.rarity+'">'+winSkin.rarity+'</span><br><b style="color:#7be05f">YENİ SKİN KAZANDIN: '+winSkin.name+'!</b>';
+     $('caseResultBox').innerHTML='<span class="rarityTag r-'+winSkin.rarity+'">'+winSkin.rarity+'</span><br><b style="color:#7be05f">YENİ SKİN KAZANDIN VE KUŞANDIN: '+winSkin.name+'!</b>';
     }else{
      const refund=15;
      MONEY+=refund;saveMoney();
@@ -918,14 +1030,14 @@ function updateSkinPreview(sk){
  if(!sk)return;
  previewSkinId=sk.id;
  const owned=SKIN_STATE.owned.includes(sk.id);
- const eq=SKIN_STATE.equipped[sk.wi]===sk.id;
- $('spSwatch').style.background=sk.hex;
- $('spSwatch').style.boxShadow=sk.emissive&&sk.emissive!==0?'0 0 18px '+sk.hex:'none';
+ const eq=owned&&SKIN_STATE.equipped[sk.wi]===sk.id;
+ $('spSwatch').style.background=sk.grad;
+ $('spSwatch').style.boxShadow=owned&&sk.emissive&&sk.emissive!==0?'0 0 18px '+sk.hex:'none';
  $('spRarity').className='rarityTag r-'+sk.rarity;
  $('spRarity').textContent=sk.rarity;
  $('spName').textContent=sk.name;
- $('spWeapon').textContent='Silah: '+sk.weapon;
- $('spStatus').textContent=eq?'Şu an bu silahta kuşanılı':owned?'Sahip olunan desen — Kuşan butonuna bas':'Kilitli — Market sandıklarından çıkarılır';
+ $('spWeapon').textContent='Silah: '+sk.weapon+' · Desen: '+sk.pat.toUpperCase();
+ $('spStatus').textContent=eq?'Şu an bu silahta kuşanılı':owned?'Sahip olunan desen — Kuşan butonuna bas':'Kilitli — Sahip değilsin, sandıktan çıkarılır';
 }
 function initSkinTabs(){
  const wTabs=['ALL',...W_NAMES];
@@ -948,12 +1060,12 @@ function renderSkins(){
 
  $('skinGrid').innerHTML=list.map(sk=>{
   const owned=SKIN_STATE.owned.includes(sk.id);
-  const eq=SKIN_STATE.equipped[sk.wi]===sk.id;
+  const eq=owned&&SKIN_STATE.equipped[sk.wi]===sk.id;
   return '<div class="skinCard '+(owned?'':'locked')+' '+(eq?'equipped':'')+'" data-prev="'+sk.id+'">'+
-   '<div class="skinColorBar" style="background:'+sk.hex+'"></div>'+
+   '<div class="skinColorBar" style="background:'+sk.grad+'"></div>'+
    '<span class="rarityTag r-'+sk.rarity+'">'+sk.rarity+'</span>'+
    '<b>'+sk.name+'</b>'+
-   '<small style="font-size:10px;opacity:.75">'+(owned?'Sahip Olunan':'Sandıktan Çıkarılır')+'</small>'+
+   '<small style="font-size:10px;opacity:.8">'+(eq?'Aktif Kuşanıldı':owned?'Sahip Olunan ('+sk.pat+')':'Kilitli — Sandıktan Düşer')+'</small>'+
    '<button class="skinEquipBtn '+(eq?'on':'')+'" data-sk="'+sk.id+'" '+(owned?'':'disabled')+'>'+(eq?'Kuşanıldı (Kaldır)':owned?'Kuşan':'Kilitli')+'</button>'+
   '</div>';
  }).join('');
@@ -1099,6 +1211,7 @@ function openLobbyScreen(){
  $('menu').style.display='none';$('ov').style.display='none';$('lobbyO').style.display='flex';
  if(document.exitPointerLock)document.exitPointerLock();
  gun.visible=false;
+ resizeRenderer();
 }
 function connectMpLobby(){
  const pName=($('lNameInput').value||'Asker').trim().slice(0,16)||'Asker';
@@ -1514,14 +1627,16 @@ function goFullscreen(){
   else if(e.msRequestFullscreen)e.msRequestFullscreen();
   if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});
  }catch(e){}
- setTimeout(()=>{resizeRenderer()},150);
- setTimeout(()=>{resizeRenderer()},500);
+ resizeRenderer();
+ setTimeout(()=>resizeRenderer(),120);
+ setTimeout(()=>resizeRenderer(),350);
 }
 function launchSingleOrMpMatch(mode,fixedSpawn){
  if(touch)goFullscreen();
  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
  heroShowcase.g.visible=false;
  reset(mode,fixedSpawn);state='play';setBodyMenuState(false);gun.visible=true;$('menu').style.display='none';$('lobbyO').style.display='none';$('ov').style.display='none';
+ resizeRenderer();
  if(!touch&&cv.requestPointerLock){try{cv.requestPointerLock()}catch(_){}}
 }
 function startGame(mode){
@@ -1595,7 +1710,7 @@ applyQuality();updateMenuBadges();applyBtnStyle();
 
 function loop(now){
  requestAnimationFrame(loop);
- if(initFrameCount<8){initFrameCount++;resizeRenderer()}
+ if(initFrameCount<12){initFrameCount++;resizeRenderer()}
  const dt=Math.min(.05,(now-last)/1000);last=now;
  skipRender=false;
  if(SET.fps>0){const target=1000/SET.fps;if(now-lastFrame<target-1){skipRender=true}else{lastFrame=now}}
