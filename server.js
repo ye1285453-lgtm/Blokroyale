@@ -9,7 +9,14 @@ const MAP_N = 112;
 
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
-  const filePath = path.join(__dirname, urlPath === '/' ? 'index.html' : urlPath);
+  const safeRel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  const filePath = path.resolve(__dirname, safeRel);
+
+  if (!filePath.startsWith(__dirname + path.sep) && filePath !== path.join(__dirname, 'index.html')) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
 
   fs.readFile(filePath, (err, data) => {
     if (err) {
@@ -22,12 +29,15 @@ const server = http.createServer((req, res) => {
       res.end('Not found');
       return;
     }
+
     const ext = path.extname(filePath).toLowerCase();
     const mime =
       ext === '.html' ? 'text/html; charset=utf-8' :
       ext === '.js' ? 'application/javascript; charset=utf-8' :
       ext === '.css' ? 'text/css; charset=utf-8' :
+      ext === '.json' ? 'application/json; charset=utf-8' :
       'application/octet-stream';
+
     res.writeHead(200, { 'Content-Type': mime });
     res.end(data);
   });
@@ -79,7 +89,33 @@ function randomSpawn(index, total) {
   const x = Math.max(12, Math.min(MAP_N - 12, cx + Math.cos(angle) * radius));
   const z = Math.max(12, Math.min(MAP_N - 12, cz + Math.sin(angle) * radius));
   const yaw = Math.atan2(cx - x, cz - z);
-  return { x: Number(x.toFixed(2)), y: 8, z: Number(z.toFixed(2)), yaw: Number(yaw.toFixed(2)) };
+  return {
+    x: Number(x.toFixed(2)),
+    y: 8,
+    z: Number(z.toFixed(2)),
+    yaw: Number(yaw.toFixed(2))
+  };
+}
+
+function resetRoomToLobby(room) {
+  room.phase = 'lobby';
+  for (const p of room.players.values()) {
+    p.ready = false;
+    p.alive = true;
+  }
+  broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+}
+
+function checkMatchWinner(room) {
+  if (room.phase !== 'playing' || room.mode === 'dm') return;
+  const alivePlayers = Array.from(room.players.values()).filter((p) => p.alive);
+  if (room.players.size >= 2 && alivePlayers.length === 1) {
+    const winner = alivePlayers[0];
+    send(winner.ws, { type: 'match_win', winnerId: winner.id, winnerName: winner.name });
+    resetRoomToLobby(room);
+  } else if (alivePlayers.length === 0) {
+    resetRoomToLobby(room);
+  }
 }
 
 function cleanupPlayerFromRoom(ws) {
@@ -110,28 +146,6 @@ function cleanupPlayerFromRoom(ws) {
   }
 
   broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
-}
-
-function checkMatchWinner(room) {
-  if (room.phase !== 'playing' || room.mode === 'dm') return;
-  const alivePlayers = Array.from(room.players.values()).filter((p) => p.alive);
-  if (room.players.size >= 2 && alivePlayers.length === 1) {
-    const winner = alivePlayers[0];
-    send(winner.ws, { type: 'match_win', winnerId: winner.id, winnerName: winner.name });
-    room.phase = 'lobby';
-    for (const p of room.players.values()) {
-      p.ready = false;
-      p.alive = true;
-    }
-    broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
-  } else if (alivePlayers.length === 0) {
-    room.phase = 'lobby';
-    for (const p of room.players.values()) {
-      p.ready = false;
-      p.alive = true;
-    }
-    broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
-  }
 }
 
 wss.on('connection', (ws) => {
