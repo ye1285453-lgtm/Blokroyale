@@ -9,6 +9,7 @@ const MAX_PLAYERS = 8;
 const DM_KILL_TARGET = 15;
 const rooms = new Map();
 const clientsById = new Map();
+const accountsById = new Map();
 
 function makeId() {
   return crypto.randomBytes(4).toString('hex');
@@ -170,7 +171,7 @@ const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.size, clients: clientsById.size }));
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size, clients: clientsById.size, accounts: accountsById.size }));
     return;
   }
 
@@ -253,6 +254,35 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'hello') {
       sendJson(ws, { type: 'hello_ack', id: client.id });
+      return;
+    }
+
+    if (msg.type === 'account_sync') {
+      const pid = client.playerId || makeId().toUpperCase();
+      const existing = accountsById.get(pid) || { playerId: pid, history: [] };
+      existing.name = client.name;
+      existing.googlePlayLinked = !!msg.googlePlayLinked;
+      existing.googleEmail = String(msg.googleEmail || '').slice(0, 64);
+      existing.updatedAt = Date.now();
+      accountsById.set(pid, existing);
+      sendJson(ws, { type: 'account_synced', account: existing });
+      return;
+    }
+
+    if (msg.type === 'match_record') {
+      const pid = client.playerId || makeId().toUpperCase();
+      const existing = accountsById.get(pid) || { playerId: pid, name: client.name, history: [] };
+      if (msg.entry && typeof msg.entry === 'object') {
+        existing.history.unshift({
+          mode: String(msg.entry.mode || 'br').slice(0, 12),
+          win: !!msg.entry.win,
+          kills: Math.max(0, Number(msg.entry.kills) || 0),
+          duration: Math.max(0, Number(msg.entry.duration) || 0),
+          at: Date.now()
+        });
+        existing.history = existing.history.slice(0, 25);
+      }
+      accountsById.set(pid, existing);
       return;
     }
 
