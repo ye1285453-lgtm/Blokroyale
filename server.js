@@ -6,6 +6,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 8;
+const DM_KILL_TARGET = 15;
 const rooms = new Map();
 const clientsById = new Map();
 
@@ -60,7 +61,7 @@ function buildSpawns(room) {
   let i = 0;
   for (const [pid, c] of room.clients.entries()) {
     const angle = (i / count) * Math.PI * 2;
-    const radius = 22;
+    const radius = room.mode === '1v1' ? 16 : 22;
     const x = Math.max(8, Math.min(104, 56 + Math.cos(angle) * radius));
     const z = Math.max(8, Math.min(104, 56 + Math.sin(angle) * radius));
     const yaw = Math.atan2(56 - x, 56 - z);
@@ -74,6 +75,34 @@ function buildSpawns(room) {
     i++;
   }
   return spawns;
+}
+
+function finishRoomMatch(room, winnerClient = null) {
+  if (!room) return;
+  room.phase = 'lobby';
+  for (const p of room.clients.values()) {
+    p.ready = false;
+    p.alive = true;
+  }
+  if (winnerClient) {
+    sendJson(winnerClient.ws, { type: 'match_win', mode: room.mode });
+  }
+  broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+}
+
+function checkMatchEndOnLeaveOrDeath(room) {
+  if (!room || room.phase !== 'playing') return;
+  if (room.mode === 'dm') {
+    const leader = Array.from(room.clients.values()).find((p) => (p.kills || 0) >= DM_KILL_TARGET);
+    if (leader) finishRoomMatch(room, leader);
+    return;
+  }
+  const aliveList = Array.from(room.clients.values()).filter((p) => p.alive !== false);
+  if (aliveList.length === 1) {
+    finishRoomMatch(room, aliveList[0]);
+  } else if (aliveList.length === 0) {
+    finishRoomMatch(room, null);
+  }
 }
 
 function removeFromRoom(client, reason = 'leave') {
@@ -98,14 +127,7 @@ function removeFromRoom(client, reason = 'leave') {
     room.hostId = nextHost || null;
   }
 
-  const aliveList = Array.from(room.clients.values()).filter((p) => p.alive !== false);
-  if (room.phase === 'playing' && aliveList.length === 1) {
-    const winner = aliveList[0];
-    room.phase = 'lobby';
-    for (const p of room.clients.values()) p.ready = false;
-    sendJson(winner.ws, { type: 'match_win', mode: room.mode });
-  }
-
+  checkMatchEndOnLeaveOrDeath(room);
   broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
 }
 
@@ -129,16 +151,35 @@ const MIME = {
   '.svg': 'image/svg+xml'
 };
 
+const ROOT_DIR = path.resolve(__dirname);
+
+function resolveSafePath(urlPath) {
+  const cleanUrl = decodeURIComponent((urlPath || '/').split('?')[0]);
+  const rel = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
+  const candidate = path.resolve(ROOT_DIR, rel);
+  if (!candidate.startsWith(ROOT_DIR + path.sep) && candidate !== ROOT_DIR) {
+    return null;
+  }
+  return candidate;
+}
+
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
-  const filePath = path.join(__dirname, urlPath === '/' ? 'index.html' : urlPath);
-  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+  if (urlPath === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size, clients: clientsById.size }));
+    return;
+  }
+
+  const filePath = resolveSafePath(urlPath);
+  if (filePath && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
     const ext = path.extname(filePath).toLowerCase();
     res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
     fs.createReadStream(filePath).pipe(res);
     return;
   }
-  const fallback = path.join(__dirname, 'index.html');
+
+  const fallback = path.join(ROOT_DIR, 'index.html');
   if (fs.existsSync(fallback)) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     fs.createReadStream(fallback).pipe(res);
@@ -150,7 +191,25 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server });
 
+const heartbeat = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) {
+      try { ws.terminate(); } catch (_) {}
+      return;
+    }
+    ws.isAlive = false;
+    try { ws.ping(); } catch (_) {}
+  });
+}, 25000);
+
+wss.on('close', () => clearInterval(heartbeat));
+
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+
   const client = {
     id: makeId(),
     playerId: '',
@@ -165,7 +224,9 @@ wss.on('connection', (ws) => {
     z: 56,
     yaw: 0,
     w: 0,
-    lastTs: 0
+    lastTs: 0,
+    lastStateAt: 0,
+    lastHitAt: 0
   };
   clientsById.set(client.id, client);
 
@@ -184,6 +245,11 @@ wss.on('connection', (ws) => {
     }
     if (msg.name) {
       client.name = String(msg.name).trim().slice(0, 16) || client.name;
+    }
+
+    if (msg.type === 'hello') {
+      sendJson(ws, { type: 'hello_ack', id: client.id });
+      return;
     }
 
     if (msg.type === 'invite_friend') {
@@ -242,6 +308,7 @@ wss.on('connection', (ws) => {
       client.roomCode = code;
       client.ready = false;
       client.alive = room.phase !== 'playing';
+      client.kills = 0;
       room.clients.set(client.id, client);
 
       const peers = [];
@@ -326,12 +393,16 @@ wss.on('connection', (ws) => {
       removeFromRoom(client, 'leave');
     } else if (msg.type === 'state') {
       if (room.phase !== 'playing' || client.alive === false) return;
+      const now = Date.now();
+      if (now - client.lastStateAt < 25) return;
+      client.lastStateAt = now;
+
       const x = Number(msg.x);
       const y = Number(msg.y);
       const z = Number(msg.z);
       const yaw = Number(msg.yaw);
       const w = Number(msg.w) || 0;
-      const ts = Number(msg.ts) || Date.now();
+      const ts = Number(msg.ts) || now;
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
       if (client.lastTs && ts < client.lastTs - 150) return;
 
@@ -358,9 +429,13 @@ wss.on('connection', (ws) => {
         client.id
       );
     } else if (msg.type === 'hit') {
-      if (room.phase !== 'playing') return;
+      if (room.phase !== 'playing' || client.alive === false) return;
+      const now = Date.now();
+      if (now - client.lastHitAt < 45) return;
+      client.lastHitAt = now;
+
       const target = room.clients.get(msg.targetId);
-      if (!target || target.alive === false) return;
+      if (!target || target.id === client.id || target.alive === false) return;
       const dmg = Math.max(1, Math.min(150, Number(msg.dmg) || 20));
       sendJson(target.ws, {
         type: 'hit',
@@ -373,6 +448,12 @@ wss.on('connection', (ws) => {
       if (room.phase !== 'playing' || client.alive === false) return;
       client.alive = false;
       client.ready = false;
+
+      if (msg.killerId && room.clients.has(msg.killerId) && msg.killerId !== client.id) {
+        const killer = room.clients.get(msg.killerId);
+        killer.kills = (killer.kills || 0) + 1;
+      }
+
       broadcastRoom(room, {
         type: 'peer_eliminated',
         id: client.id,
@@ -380,16 +461,14 @@ wss.on('connection', (ws) => {
         killerName: String(msg.killerName || 'Rakip').slice(0, 20)
       });
 
-      const aliveList = Array.from(room.clients.values()).filter((p) => p.alive !== false);
-      if (aliveList.length === 1) {
-        const winner = aliveList[0];
-        room.phase = 'lobby';
-        for (const p of room.clients.values()) p.ready = false;
-        sendJson(winner.ws, { type: 'match_win', mode: room.mode });
+      if (room.mode === 'dm') {
+        client.alive = true;
         broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
-      } else if (aliveList.length === 0) {
-        room.phase = 'lobby';
-        for (const p of room.clients.values()) p.ready = false;
+        return;
+      }
+
+      checkMatchEndOnLeaveOrDeath(room);
+      if (room.phase === 'playing') {
         broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
       }
     }
