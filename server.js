@@ -4,70 +4,15 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 8;
 const DM_KILL_TARGET = 15;
 const rooms = new Map();
 const clientsById = new Map();
 const accountsById = new Map();
 
-const ROOT_DIR = path.resolve(__dirname);
-const DATA_DIR = path.join(ROOT_DIR, 'data');
-const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
-
-function loadAccounts() {
-  try {
-    if (!fs.existsSync(ACCOUNTS_FILE)) return;
-    const raw = fs.readFileSync(ACCOUNTS_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object') {
-      for (const [k, v] of Object.entries(parsed)) {
-        if (v && typeof v === 'object') {
-          accountsById.set(String(k), {
-            playerId: String(v.playerId || k),
-            name: String(v.name || 'Asker').slice(0, 16),
-            googlePlayLinked: !!v.googlePlayLinked,
-            googleEmail: String(v.googleEmail || '').slice(0, 64),
-            history: Array.isArray(v.history) ? v.history.slice(0, 25) : [],
-            updatedAt: Number(v.updatedAt) || Date.now()
-          });
-        }
-      }
-    }
-  } catch (_) {}
-}
-
-let saveTimer = null;
-function scheduleSaveAccounts() {
-  if (saveTimer) return;
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    try {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-      const obj = Object.fromEntries(accountsById.entries());
-      const tmp = ACCOUNTS_FILE + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
-      fs.renameSync(tmp, ACCOUNTS_FILE);
-    } catch (_) {}
-  }, 500);
-}
-
-loadAccounts();
-
 function makeId() {
   return crypto.randomBytes(4).toString('hex');
-}
-
-function sanitizeCode(val, maxLen = 12) {
-  return String(val || '')
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9-]/g, '')
-    .slice(0, maxLen);
-}
-
-function sanitizeName(val) {
-  return String(val || '').trim().slice(0, 16) || 'Asker';
 }
 
 function sendJson(ws, payload) {
@@ -122,14 +67,13 @@ function buildSpawns(room) {
     const z = Math.max(8, Math.min(104, 56 + Math.sin(angle) * radius));
     const yaw = Math.atan2(56 - x, 56 - z);
     c.x = x;
-    c.y = 6;
     c.z = z;
     c.yaw = yaw;
     c.alive = true;
     c.kills = 0;
     c.lastAttackerId = null;
     c.lastTs = 0;
-    spawns[pid] = { x, y: 6, z, yaw };
+    spawns[pid] = { x, z, yaw };
     i++;
   }
   return spawns;
@@ -192,10 +136,10 @@ function removeFromRoom(client, reason = 'leave') {
 }
 
 function findClientByPlayerId(targetPlayerId) {
-  const norm = sanitizeCode(targetPlayerId, 16);
+  const norm = String(targetPlayerId || '').trim().toUpperCase();
   if (!norm) return null;
   for (const c of clientsById.values()) {
-    if (c && c.ws && c.ws.readyState === 1 && sanitizeCode(c.playerId, 16) === norm) {
+    if (c && c.ws && c.ws.readyState === 1 && String(c.playerId || '').toUpperCase() === norm) {
       return c;
     }
   }
@@ -211,13 +155,10 @@ const MIME = {
   '.svg': 'image/svg+xml'
 };
 
+const ROOT_DIR = path.resolve(__dirname);
+
 function resolveSafePath(urlPath) {
-  let cleanUrl;
-  try {
-    cleanUrl = decodeURIComponent((urlPath || '/').split('?')[0]);
-  } catch (_) {
-    return null;
-  }
+  const cleanUrl = decodeURIComponent((urlPath || '/').split('?')[0]);
   const rel = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
   const candidate = path.resolve(ROOT_DIR, rel);
   if (!candidate.startsWith(ROOT_DIR + path.sep) && candidate !== ROOT_DIR) {
@@ -304,11 +245,11 @@ wss.on('connection', (ws) => {
     if (!msg || typeof msg.type !== 'string') return;
 
     if (msg.playerId) {
-      const pidClean = sanitizeCode(msg.playerId, 16);
+      const pidClean = String(msg.playerId).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
       if (pidClean) client.playerId = pidClean;
     }
     if (msg.name) {
-      client.name = sanitizeName(msg.name);
+      client.name = String(msg.name).trim().slice(0, 16) || client.name;
     }
 
     if (msg.type === 'hello') {
@@ -318,21 +259,18 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'account_sync') {
       const pid = client.playerId || makeId().toUpperCase();
-      client.playerId = pid;
       const existing = accountsById.get(pid) || { playerId: pid, history: [] };
       existing.name = client.name;
       existing.googlePlayLinked = !!msg.googlePlayLinked;
       existing.googleEmail = String(msg.googleEmail || '').slice(0, 64);
       existing.updatedAt = Date.now();
       accountsById.set(pid, existing);
-      scheduleSaveAccounts();
       sendJson(ws, { type: 'account_synced', account: existing });
       return;
     }
 
     if (msg.type === 'match_record') {
       const pid = client.playerId || makeId().toUpperCase();
-      client.playerId = pid;
       const existing = accountsById.get(pid) || { playerId: pid, name: client.name, history: [] };
       if (msg.entry && typeof msg.entry === 'object') {
         existing.history.unshift({
@@ -345,13 +283,16 @@ wss.on('connection', (ws) => {
         existing.history = existing.history.slice(0, 25);
       }
       accountsById.set(pid, existing);
-      scheduleSaveAccounts();
       return;
     }
 
     if (msg.type === 'invite_friend') {
-      const targetId = sanitizeCode(msg.targetPlayerId, 16);
-      const roomCode = sanitizeCode(msg.room || client.roomCode || 'ODA101', 12) || 'ODA101';
+      const targetId = String(msg.targetPlayerId || '').trim().toUpperCase();
+      const roomCode = String(msg.room || client.roomCode || 'ODA101')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, '')
+        .slice(0, 12) || 'ODA101';
       const target = findClientByPlayerId(targetId);
       if (!target) {
         sendJson(ws, { type: 'invite_status', ok: false, message: 'Oyuncu şu an çevrimiçi değil veya ID bulunamadı.' });
@@ -370,7 +311,11 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'join_lobby') {
       removeFromRoom(client, 'rejoin');
-      const code = sanitizeCode(msg.room, 12);
+      const code = String(msg.room || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, '')
+        .slice(0, 12);
       if (!code) {
         sendJson(ws, { type: 'error', message: 'Geçersiz oda kodu.' });
         return;
@@ -393,7 +338,7 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      client.name = sanitizeName(msg.name);
+      client.name = String(msg.name || 'Asker').trim().slice(0, 16) || 'Asker';
       client.roomCode = code;
       client.ready = false;
       client.alive = room.phase !== 'playing';
@@ -478,7 +423,7 @@ wss.on('connection', (ws) => {
         sendJson(target.ws, { type: 'kicked_from_lobby' });
         removeFromRoom(target, 'kicked');
       }
-    } else if (msg.type === 'leave_lobby' || msg.type === 'return_to_lobby') {
+    } else if (msg.type === 'leave_lobby') {
       sendJson(ws, { type: 'left_lobby' });
       removeFromRoom(client, 'leave');
     } else if (msg.type === 'state') {
@@ -550,7 +495,6 @@ wss.on('connection', (ws) => {
         type: 'peer_eliminated',
         id: client.id,
         name: client.name,
-        killerId: killerCandidateId || null,
         killerName: String(msg.killerName || 'Rakip').slice(0, 20)
       });
 
