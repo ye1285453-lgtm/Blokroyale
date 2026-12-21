@@ -70,6 +70,7 @@ function buildSpawns(room) {
     c.yaw = yaw;
     c.alive = true;
     c.kills = 0;
+    c.lastAttackerId = null;
     c.lastTs = 0;
     spawns[pid] = { x, z, yaw };
     i++;
@@ -83,6 +84,7 @@ function finishRoomMatch(room, winnerClient = null) {
   for (const p of room.clients.values()) {
     p.ready = false;
     p.alive = true;
+    p.lastAttackerId = null;
   }
   if (winnerClient) {
     sendJson(winnerClient.ws, { type: 'match_win', mode: room.mode });
@@ -112,6 +114,7 @@ function removeFromRoom(client, reason = 'leave') {
   client.roomCode = null;
   client.ready = false;
   client.alive = false;
+  client.lastAttackerId = null;
 
   if (!room) return;
   room.clients.delete(pid);
@@ -219,6 +222,7 @@ wss.on('connection', (ws) => {
     ready: false,
     alive: false,
     kills: 0,
+    lastAttackerId: null,
     x: 56,
     y: 6,
     z: 56,
@@ -309,6 +313,7 @@ wss.on('connection', (ws) => {
       client.ready = false;
       client.alive = room.phase !== 'playing';
       client.kills = 0;
+      client.lastAttackerId = null;
       room.clients.set(client.id, client);
 
       const peers = [];
@@ -394,7 +399,7 @@ wss.on('connection', (ws) => {
     } else if (msg.type === 'state') {
       if (room.phase !== 'playing' || client.alive === false) return;
       const now = Date.now();
-      if (now - client.lastStateAt < 25) return;
+      if (now - client.lastStateAt < 30) return;
       client.lastStateAt = now;
 
       const x = Number(msg.x);
@@ -436,6 +441,7 @@ wss.on('connection', (ws) => {
 
       const target = room.clients.get(msg.targetId);
       if (!target || target.id === client.id || target.alive === false) return;
+      target.lastAttackerId = client.id;
       const dmg = Math.max(1, Math.min(150, Number(msg.dmg) || 20));
       sendJson(target.ws, {
         type: 'hit',
@@ -446,11 +452,12 @@ wss.on('connection', (ws) => {
       });
     } else if (msg.type === 'player_died') {
       if (room.phase !== 'playing' || client.alive === false) return;
-      client.alive = false;
-      client.ready = false;
+      const killerCandidateId = (msg.killerId && room.clients.has(msg.killerId) && msg.killerId !== client.id)
+        ? msg.killerId
+        : client.lastAttackerId;
 
-      if (msg.killerId && room.clients.has(msg.killerId) && msg.killerId !== client.id) {
-        const killer = room.clients.get(msg.killerId);
+      if (killerCandidateId && room.clients.has(killerCandidateId) && killerCandidateId !== client.id) {
+        const killer = room.clients.get(killerCandidateId);
         killer.kills = (killer.kills || 0) + 1;
       }
 
@@ -461,12 +468,19 @@ wss.on('connection', (ws) => {
         killerName: String(msg.killerName || 'Rakip').slice(0, 20)
       });
 
+      client.lastAttackerId = null;
+
       if (room.mode === 'dm') {
         client.alive = true;
-        broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+        checkMatchEndOnLeaveOrDeath(room);
+        if (room.phase === 'playing') {
+          broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+        }
         return;
       }
 
+      client.alive = false;
+      client.ready = false;
       checkMatchEndOnLeaveOrDeath(room);
       if (room.phase === 'playing') {
         broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
