@@ -4,7 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const MAX_PLAYERS = 8;
 const DM_KILL_TARGET = 15;
 const rooms = new Map();
@@ -23,7 +23,14 @@ function loadAccounts() {
     if (parsed && typeof parsed === 'object') {
       for (const [k, v] of Object.entries(parsed)) {
         if (v && typeof v === 'object') {
-          accountsById.set(String(k), v);
+          accountsById.set(String(k), {
+            playerId: String(v.playerId || k),
+            name: String(v.name || 'Asker').slice(0, 16),
+            googlePlayLinked: !!v.googlePlayLinked,
+            googleEmail: String(v.googleEmail || '').slice(0, 64),
+            history: Array.isArray(v.history) ? v.history.slice(0, 25) : [],
+            updatedAt: Number(v.updatedAt) || Date.now()
+          });
         }
       }
     }
@@ -49,6 +56,18 @@ loadAccounts();
 
 function makeId() {
   return crypto.randomBytes(4).toString('hex');
+}
+
+function sanitizeCode(val, maxLen = 12) {
+  return String(val || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .slice(0, maxLen);
+}
+
+function sanitizeName(val) {
+  return String(val || '').trim().slice(0, 16) || 'Asker';
 }
 
 function sendJson(ws, payload) {
@@ -173,10 +192,10 @@ function removeFromRoom(client, reason = 'leave') {
 }
 
 function findClientByPlayerId(targetPlayerId) {
-  const norm = String(targetPlayerId || '').trim().toUpperCase();
+  const norm = sanitizeCode(targetPlayerId, 16);
   if (!norm) return null;
   for (const c of clientsById.values()) {
-    if (c && c.ws && c.ws.readyState === 1 && String(c.playerId || '').toUpperCase() === norm) {
+    if (c && c.ws && c.ws.readyState === 1 && sanitizeCode(c.playerId, 16) === norm) {
       return c;
     }
   }
@@ -285,11 +304,11 @@ wss.on('connection', (ws) => {
     if (!msg || typeof msg.type !== 'string') return;
 
     if (msg.playerId) {
-      const pidClean = String(msg.playerId).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+      const pidClean = sanitizeCode(msg.playerId, 16);
       if (pidClean) client.playerId = pidClean;
     }
     if (msg.name) {
-      client.name = String(msg.name).trim().slice(0, 16) || client.name;
+      client.name = sanitizeName(msg.name);
     }
 
     if (msg.type === 'hello') {
@@ -331,12 +350,8 @@ wss.on('connection', (ws) => {
     }
 
     if (msg.type === 'invite_friend') {
-      const targetId = String(msg.targetPlayerId || '').trim().toUpperCase();
-      const roomCode = String(msg.room || client.roomCode || 'ODA101')
-        .trim()
-        .toUpperCase()
-        .replace(/[^A-Z0-9-]/g, '')
-        .slice(0, 12) || 'ODA101';
+      const targetId = sanitizeCode(msg.targetPlayerId, 16);
+      const roomCode = sanitizeCode(msg.room || client.roomCode || 'ODA101', 12) || 'ODA101';
       const target = findClientByPlayerId(targetId);
       if (!target) {
         sendJson(ws, { type: 'invite_status', ok: false, message: 'Oyuncu şu an çevrimiçi değil veya ID bulunamadı.' });
@@ -355,11 +370,7 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'join_lobby') {
       removeFromRoom(client, 'rejoin');
-      const code = String(msg.room || '')
-        .trim()
-        .toUpperCase()
-        .replace(/[^A-Z0-9-]/g, '')
-        .slice(0, 12);
+      const code = sanitizeCode(msg.room, 12);
       if (!code) {
         sendJson(ws, { type: 'error', message: 'Geçersiz oda kodu.' });
         return;
@@ -382,7 +393,7 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      client.name = String(msg.name || 'Asker').trim().slice(0, 16) || 'Asker';
+      client.name = sanitizeName(msg.name);
       client.roomCode = code;
       client.ready = false;
       client.alive = room.phase !== 'playing';
