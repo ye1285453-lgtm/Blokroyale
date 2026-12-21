@@ -11,6 +11,42 @@ const rooms = new Map();
 const clientsById = new Map();
 const accountsById = new Map();
 
+const ROOT_DIR = path.resolve(__dirname);
+const DATA_DIR = path.join(ROOT_DIR, 'data');
+const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
+
+function loadAccounts() {
+  try {
+    if (!fs.existsSync(ACCOUNTS_FILE)) return;
+    const raw = fs.readFileSync(ACCOUNTS_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      for (const [k, v] of Object.entries(parsed)) {
+        if (v && typeof v === 'object') {
+          accountsById.set(String(k), v);
+        }
+      }
+    }
+  } catch (_) {}
+}
+
+let saveTimer = null;
+function scheduleSaveAccounts() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      const obj = Object.fromEntries(accountsById.entries());
+      const tmp = ACCOUNTS_FILE + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
+      fs.renameSync(tmp, ACCOUNTS_FILE);
+    } catch (_) {}
+  }, 500);
+}
+
+loadAccounts();
+
 function makeId() {
   return crypto.randomBytes(4).toString('hex');
 }
@@ -67,13 +103,14 @@ function buildSpawns(room) {
     const z = Math.max(8, Math.min(104, 56 + Math.sin(angle) * radius));
     const yaw = Math.atan2(56 - x, 56 - z);
     c.x = x;
+    c.y = 6;
     c.z = z;
     c.yaw = yaw;
     c.alive = true;
     c.kills = 0;
     c.lastAttackerId = null;
     c.lastTs = 0;
-    spawns[pid] = { x, z, yaw };
+    spawns[pid] = { x, y: 6, z, yaw };
     i++;
   }
   return spawns;
@@ -155,10 +192,13 @@ const MIME = {
   '.svg': 'image/svg+xml'
 };
 
-const ROOT_DIR = path.resolve(__dirname);
-
 function resolveSafePath(urlPath) {
-  const cleanUrl = decodeURIComponent((urlPath || '/').split('?')[0]);
+  let cleanUrl;
+  try {
+    cleanUrl = decodeURIComponent((urlPath || '/').split('?')[0]);
+  } catch (_) {
+    return null;
+  }
   const rel = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
   const candidate = path.resolve(ROOT_DIR, rel);
   if (!candidate.startsWith(ROOT_DIR + path.sep) && candidate !== ROOT_DIR) {
@@ -259,18 +299,21 @@ wss.on('connection', (ws) => {
 
     if (msg.type === 'account_sync') {
       const pid = client.playerId || makeId().toUpperCase();
+      client.playerId = pid;
       const existing = accountsById.get(pid) || { playerId: pid, history: [] };
       existing.name = client.name;
       existing.googlePlayLinked = !!msg.googlePlayLinked;
       existing.googleEmail = String(msg.googleEmail || '').slice(0, 64);
       existing.updatedAt = Date.now();
       accountsById.set(pid, existing);
+      scheduleSaveAccounts();
       sendJson(ws, { type: 'account_synced', account: existing });
       return;
     }
 
     if (msg.type === 'match_record') {
       const pid = client.playerId || makeId().toUpperCase();
+      client.playerId = pid;
       const existing = accountsById.get(pid) || { playerId: pid, name: client.name, history: [] };
       if (msg.entry && typeof msg.entry === 'object') {
         existing.history.unshift({
@@ -283,6 +326,7 @@ wss.on('connection', (ws) => {
         existing.history = existing.history.slice(0, 25);
       }
       accountsById.set(pid, existing);
+      scheduleSaveAccounts();
       return;
     }
 
@@ -423,7 +467,7 @@ wss.on('connection', (ws) => {
         sendJson(target.ws, { type: 'kicked_from_lobby' });
         removeFromRoom(target, 'kicked');
       }
-    } else if (msg.type === 'leave_lobby') {
+    } else if (msg.type === 'leave_lobby' || msg.type === 'return_to_lobby') {
       sendJson(ws, { type: 'left_lobby' });
       removeFromRoom(client, 'leave');
     } else if (msg.type === 'state') {
@@ -495,6 +539,7 @@ wss.on('connection', (ws) => {
         type: 'peer_eliminated',
         id: client.id,
         name: client.name,
+        killerId: killerCandidateId || null,
         killerName: String(msg.killerName || 'Rakip').slice(0, 20)
       });
 
