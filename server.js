@@ -7,9 +7,16 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 8;
 const DM_KILL_TARGET = 15;
+const VALID_MODES = ['br_solo', 'br_duo', 'br_squad', 'dm', '1v1'];
 const rooms = new Map();
 const clientsById = new Map();
 const accountsById = new Map();
+
+function normalizeMode(rawMode, fallback = 'br_solo') {
+  if (rawMode === 'br') return 'br_solo';
+  if (typeof rawMode === 'string' && VALID_MODES.includes(rawMode)) return rawMode;
+  return fallback;
+}
 
 function makeId() {
   return crypto.randomBytes(4).toString('hex');
@@ -30,6 +37,25 @@ function broadcastRoom(room, payload, excludeId = null) {
   }
 }
 
+function assignTeams(room) {
+  if (!room) return;
+  const mode = normalizeMode(room.mode);
+  const teamSize = mode === 'br_squad' ? 4 : mode === 'br_duo' ? 2 : 1;
+  const prefix = mode === 'br_squad' ? 'Manga' : mode === 'br_duo' ? 'Takım' : 'Solo';
+  let idx = 0;
+  for (const c of room.clients.values()) {
+    if (teamSize === 1) {
+      c.team = c.id;
+      c.teamLabel = 'Solo';
+    } else {
+      const groupNum = Math.floor(idx / teamSize) + 1;
+      c.team = `${prefix}_${groupNum}`;
+      c.teamLabel = `${prefix} ${groupNum}`;
+    }
+    idx++;
+  }
+}
+
 function serializeRoom(room) {
   const players = [];
   for (const [pid, c] of room.clients.entries()) {
@@ -37,6 +63,8 @@ function serializeRoom(room) {
       id: pid,
       playerId: c.playerId || '',
       name: c.name,
+      team: c.team || pid,
+      teamLabel: c.teamLabel || 'Solo',
       ready: !!c.ready,
       alive: c.alive !== false,
       kills: c.kills || 0,
@@ -44,19 +72,23 @@ function serializeRoom(room) {
       y: c.y,
       z: c.z,
       yaw: c.yaw || 0,
-      w: c.w || 0
+      w: c.w || 0,
+      inCar: !!c.inCar,
+      vehIdx: typeof c.vehIdx === 'number' ? c.vehIdx : -1,
+      vehRot: typeof c.vehRot === 'number' ? c.vehRot : 0
     });
   }
   return {
     code: room.code,
     hostId: room.hostId,
-    mode: room.mode,
+    mode: normalizeMode(room.mode),
     phase: room.phase,
     players
   };
 }
 
 function buildSpawns(room) {
+  assignTeams(room);
   const spawns = {};
   const count = Math.max(1, room.clients.size);
   let i = 0;
@@ -69,11 +101,14 @@ function buildSpawns(room) {
     c.x = x;
     c.z = z;
     c.yaw = yaw;
+    c.inCar = false;
+    c.vehIdx = -1;
+    c.vehRot = 0;
     c.alive = true;
     c.kills = 0;
     c.lastAttackerId = null;
     c.lastTs = 0;
-    spawns[pid] = { x, z, yaw };
+    spawns[pid] = { x, z, yaw, team: c.team, teamLabel: c.teamLabel };
     i++;
   }
   return spawns;
@@ -85,10 +120,17 @@ function finishRoomMatch(room, winnerClient = null) {
   for (const p of room.clients.values()) {
     p.ready = false;
     p.alive = true;
+    p.inCar = false;
+    p.vehIdx = -1;
     p.lastAttackerId = null;
   }
   if (winnerClient) {
-    sendJson(winnerClient.ws, { type: 'match_win', mode: room.mode });
+    sendJson(winnerClient.ws, {
+      type: 'match_win',
+      mode: normalizeMode(room.mode),
+      team: winnerClient.team,
+      teamLabel: winnerClient.teamLabel
+    });
   }
   broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
 }
@@ -100,9 +142,30 @@ function checkMatchEndOnLeaveOrDeath(room) {
     if (leader) finishRoomMatch(room, leader);
     return;
   }
+
   const aliveList = Array.from(room.clients.values()).filter((p) => p.alive !== false);
-  if (aliveList.length === 1) {
-    finishRoomMatch(room, aliveList[0]);
+  const aliveTeams = new Set(aliveList.map((p) => p.team || p.id));
+
+  if (aliveTeams.size === 1) {
+    const winningTeam = aliveTeams.values().next().value;
+    const winners = aliveList.filter((p) => (p.team || p.id) === winningTeam);
+    for (const wClient of winners) {
+      sendJson(wClient.ws, {
+        type: 'match_win',
+        mode: normalizeMode(room.mode),
+        team: wClient.team,
+        teamLabel: wClient.teamLabel
+      });
+    }
+    room.phase = 'lobby';
+    for (const p of room.clients.values()) {
+      p.ready = false;
+      p.alive = true;
+      p.inCar = false;
+      p.vehIdx = -1;
+      p.lastAttackerId = null;
+    }
+    broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
   } else if (aliveList.length === 0) {
     finishRoomMatch(room, null);
   }
@@ -115,6 +178,8 @@ function removeFromRoom(client, reason = 'leave') {
   client.roomCode = null;
   client.ready = false;
   client.alive = false;
+  client.inCar = false;
+  client.vehIdx = -1;
   client.lastAttackerId = null;
 
   if (!room) return;
@@ -131,6 +196,7 @@ function removeFromRoom(client, reason = 'leave') {
     room.hostId = nextHost || null;
   }
 
+  assignTeams(room);
   checkMatchEndOnLeaveOrDeath(room);
   broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
 }
@@ -204,6 +270,13 @@ const heartbeat = setInterval(() => {
     ws.isAlive = false;
     try { ws.ping(); } catch (_) {}
   });
+
+  const cutoff = Date.now() - 1000 * 60 * 60 * 24;
+  for (const [accId, acc] of accountsById.entries()) {
+    if (acc && typeof acc.updatedAt === 'number' && acc.updatedAt < cutoff) {
+      accountsById.delete(accId);
+    }
+  }
 }, 25000);
 
 wss.on('close', () => clearInterval(heartbeat));
@@ -219,6 +292,8 @@ wss.on('connection', (ws) => {
     playerId: '',
     ws,
     name: 'Asker',
+    team: '',
+    teamLabel: 'Solo',
     roomCode: null,
     ready: false,
     alive: false,
@@ -229,10 +304,14 @@ wss.on('connection', (ws) => {
     z: 56,
     yaw: 0,
     w: 0,
+    inCar: false,
+    vehIdx: -1,
+    vehRot: 0,
     lastTs: 0,
     lastStateAt: 0,
     lastHitAt: 0
   };
+  client.team = client.id;
   clientsById.set(client.id, client);
 
   ws.on('message', (raw) => {
@@ -274,7 +353,7 @@ wss.on('connection', (ws) => {
       const existing = accountsById.get(pid) || { playerId: pid, name: client.name, history: [] };
       if (msg.entry && typeof msg.entry === 'object') {
         existing.history.unshift({
-          mode: String(msg.entry.mode || 'br').slice(0, 12),
+          mode: normalizeMode(msg.entry.mode),
           win: !!msg.entry.win,
           kills: Math.max(0, Number(msg.entry.kills) || 0),
           duration: Math.max(0, Number(msg.entry.duration) || 0),
@@ -282,6 +361,7 @@ wss.on('connection', (ws) => {
         });
         existing.history = existing.history.slice(0, 25);
       }
+      existing.updatedAt = Date.now();
       accountsById.set(pid, existing);
       return;
     }
@@ -303,7 +383,7 @@ wss.on('connection', (ws) => {
         fromName: client.name,
         fromPlayerId: client.playerId || '',
         room: roomCode,
-        mode: ['br', 'dm', '1v1'].includes(msg.mode) ? msg.mode : 'br'
+        mode: normalizeMode(msg.mode)
       });
       sendJson(ws, { type: 'invite_status', ok: true, message: `${target.name} (${targetId}) oyuncusuna davet gönderildi.` });
       return;
@@ -326,7 +406,7 @@ wss.on('connection', (ws) => {
         room = {
           code,
           hostId: client.id,
-          mode: ['br', 'dm', '1v1'].includes(msg.mode) ? msg.mode : 'br',
+          mode: normalizeMode(msg.mode),
           phase: 'lobby',
           clients: new Map()
         };
@@ -342,9 +422,12 @@ wss.on('connection', (ws) => {
       client.roomCode = code;
       client.ready = false;
       client.alive = room.phase !== 'playing';
+      client.inCar = false;
+      client.vehIdx = -1;
       client.kills = 0;
       client.lastAttackerId = null;
       room.clients.set(client.id, client);
+      assignTeams(room);
 
       const peers = [];
       for (const [pid, c] of room.clients.entries()) {
@@ -353,11 +436,16 @@ wss.on('connection', (ws) => {
           id: pid,
           playerId: c.playerId || '',
           name: c.name,
+          team: c.team,
+          teamLabel: c.teamLabel,
           x: c.x,
           y: c.y,
           z: c.z,
           yaw: c.yaw,
-          w: c.w
+          w: c.w,
+          inCar: !!c.inCar,
+          vehIdx: typeof c.vehIdx === 'number' ? c.vehIdx : -1,
+          vehRot: typeof c.vehRot === 'number' ? c.vehRot : 0
         });
       }
 
@@ -375,11 +463,16 @@ wss.on('connection', (ws) => {
           id: client.id,
           playerId: client.playerId || '',
           name: client.name,
+          team: client.team,
+          teamLabel: client.teamLabel,
           x: client.x,
           y: client.y,
           z: client.z,
           yaw: client.yaw,
-          w: client.w
+          w: client.w,
+          inCar: !!client.inCar,
+          vehIdx: client.vehIdx,
+          vehRot: client.vehRot
         },
         client.id
       );
@@ -403,7 +496,7 @@ wss.on('connection', (ws) => {
         sendJson(ws, { type: 'error', message: 'En az 2 hazır oyuncu gerekli.' });
         return;
       }
-      if (['br', 'dm', '1v1'].includes(msg.mode)) room.mode = msg.mode;
+      if (msg.mode) room.mode = normalizeMode(msg.mode, room.mode);
       room.phase = 'playing';
       const spawns = buildSpawns(room);
       const roomSnapshot = serializeRoom(room);
@@ -429,7 +522,7 @@ wss.on('connection', (ws) => {
     } else if (msg.type === 'state') {
       if (room.phase !== 'playing' || client.alive === false) return;
       const now = Date.now();
-      if (now - client.lastStateAt < 30) return;
+      if (now - client.lastStateAt < 15) return;
       client.lastStateAt = now;
 
       const x = Number(msg.x);
@@ -439,13 +532,16 @@ wss.on('connection', (ws) => {
       const w = Number(msg.w) || 0;
       const ts = Number(msg.ts) || now;
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
-      if (client.lastTs && ts < client.lastTs - 150) return;
+      if (client.lastTs && ts < client.lastTs - 200) return;
 
       client.x = Math.max(0, Math.min(112, x));
       client.y = Math.max(-5, Math.min(80, y));
       client.z = Math.max(0, Math.min(112, z));
       client.yaw = Number.isFinite(yaw) ? yaw : client.yaw;
       client.w = Math.max(0, Math.min(5, w | 0));
+      client.inCar = !!msg.inCar;
+      client.vehIdx = typeof msg.vehIdx === 'number' && Number.isFinite(msg.vehIdx) ? (msg.vehIdx | 0) : -1;
+      client.vehRot = typeof msg.vehRot === 'number' && Number.isFinite(msg.vehRot) ? msg.vehRot : client.yaw;
       client.lastTs = ts;
 
       broadcastRoom(
@@ -454,23 +550,52 @@ wss.on('connection', (ws) => {
           type: 'state',
           id: client.id,
           name: client.name,
+          team: client.team,
+          teamLabel: client.teamLabel,
           x: client.x,
           y: client.y,
           z: client.z,
           yaw: client.yaw,
           w: client.w,
+          inCar: client.inCar,
+          vehIdx: client.vehIdx,
+          vehRot: client.vehRot,
           ts: client.lastTs
         },
         client.id
       );
-    } else if (msg.type === 'hit') {
+    } else if (msg.type === 'veh_roadkill') {
       if (room.phase !== 'playing' || client.alive === false) return;
       const now = Date.now();
-      if (now - client.lastHitAt < 45) return;
+      if (now - client.lastHitAt < 80) return;
       client.lastHitAt = now;
 
       const target = room.clients.get(msg.targetId);
       if (!target || target.id === client.id || target.alive === false) return;
+      if ((room.mode === 'br_duo' || room.mode === 'br_squad') && target.team && client.team && target.team === client.team) {
+        return;
+      }
+      target.lastAttackerId = client.id;
+      const dmg = Math.max(50, Math.min(200, Number(msg.dmg) || 120));
+      sendJson(target.ws, {
+        type: 'hit',
+        targetId: target.id,
+        fromId: client.id,
+        fromName: `${client.name} (Araç)`,
+        dmg,
+        roadkill: true
+      });
+    } else if (msg.type === 'hit') {
+      if (room.phase !== 'playing' || client.alive === false) return;
+      const now = Date.now();
+      if (now - client.lastHitAt < 35) return;
+      client.lastHitAt = now;
+
+      const target = room.clients.get(msg.targetId);
+      if (!target || target.id === client.id || target.alive === false) return;
+      if ((room.mode === 'br_duo' || room.mode === 'br_squad') && target.team && client.team && target.team === client.team) {
+        return;
+      }
       target.lastAttackerId = client.id;
       const dmg = Math.max(1, Math.min(150, Number(msg.dmg) || 20));
       sendJson(target.ws, {
@@ -499,6 +624,8 @@ wss.on('connection', (ws) => {
       });
 
       client.lastAttackerId = null;
+      client.inCar = false;
+      client.vehIdx = -1;
 
       if (room.mode === 'dm') {
         client.alive = true;
