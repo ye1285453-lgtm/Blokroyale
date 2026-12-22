@@ -263,7 +263,7 @@ body.t .btn{display:flex}
   </div>
  </div>
 
- <div class="pgHeroBanner" id="mModePill">MOD: ÇOK OYUNCULU LOBİ · KUTU AÇMA AKTİF</div>
+ <div class="pgHeroBanner" id="mModePill">MOD: ÇOK OYUNCULU LOBİ · 4096 &amp; SABİT 60 FPS</div>
 
  <div class="pgLeftRail">
   <button class="pgSideBtn" id="mSets"><span class="ico">🎯</span><span>MODLAR</span></button>
@@ -449,20 +449,20 @@ body.t .btn{display:flex}
  <div class="row"><span>Ses Efektleri</span><input type="checkbox" id="setSnd" checked></div>
  <div class="row"><span>FOV (Görüş Açısı)</span><input type="range" id="setFov" min="60" max="105" value="75"></div>
  <div class="row"><span>FPS Limiti (Sabit)</span><select id="setFps"><option value="60" selected>60 (Sabit)</option><option value="30">30</option><option value="90">90</option><option value="120">120</option><option value="0">Sınırsız</option></select></div>
- <div class="row"><span>Grafik Kalitesi</span><select id="setQual"><option value="2048" selected>2048 Yüksek</option><option value="perf">Klasik Hızlı</option><option value="low">Düşük</option><option value="mid">Orta</option><option value="high">Klasik Sade</option><option value="ultra">Net</option></select></div>
- <div class="row"><span>Pixel Ratio (2048 Destekli)</span><input type="range" id="setPR" min="0.5" max="2.5" step="0.05" value="2.0"></div>
- <div class="row"><span>Gölgeler (2048)</span><input type="checkbox" id="setShad2" checked></div>
- <div class="row"><span>Gölge Harita</span><select id="setShadSize"><option value="2048" selected>2048</option><option value="1024">1024</option><option value="512">512</option></select></div>
+ <div class="row"><span>Grafik Kalitesi</span><select id="setQual"><option value="4096" selected>4096 Ultra</option><option value="2048">2048 Yüksek</option><option value="perf">Klasik Hızlı</option><option value="low">Düşük</option><option value="mid">Orta</option><option value="high">Klasik Sade</option><option value="ultra">Net</option></select></div>
+ <div class="row"><span>Pixel Ratio (4096 Destekli)</span><input type="range" id="setPR" min="0.5" max="2.5" step="0.05" value="2.0"></div>
+ <div class="row"><span>Gölgeler (4096)</span><input type="checkbox" id="setShad2" checked></div>
+ <div class="row"><span>Gölge Harita</span><select id="setShadSize"><option value="4096" selected>4096</option><option value="2048">2048</option><option value="1024">1024</option><option value="512">512</option></select></div>
  <div class="row"><span>Görüş Mesafesi</span><input type="range" id="setFog" min="50" max="240" step="5" value="190"></div>
  <div class="row"><span>FPS Sayacı</span><input type="checkbox" id="setFpsShow" checked></div>
  <div class="row"><span>Jiroskop</span><input type="checkbox" id="setGyro"></div>
  <div class="row"><span>Jiroskop Modu</span><select id="setGyroMode"><option value="always">Her Zaman</option><option value="ads" selected>Nişan (ADS)</option><option value="off">Kapalı</option></select></div>
- <div class="row"><span>Jiroskop Hassasiyeti</span><input type="range" id="setGyroSens" min="0.1" max="5" step="0.1" value="1.0"></div>
- <div class="row"><span>Jiroskop X (Yatay)</span><input type="range" id="setGyroX" min="0.1" max="5" step="0.1" value="0.85"></div>
- <div class="row"><span>Jiroskop Y (Dikey)</span><input type="range" id="setGyroY" min="0.1" max="5" step="0.1" value="1.05"></div>
+ <div class="row"><span>Jiroskop Hassasiyeti</span><input type="range" id="setGyroSens" min="0.1" max="5" step="0.1" value="0.7"></div>
+ <div class="row"><span>Jiroskop X (Yatay)</span><input type="range" id="setGyroX" min="0.1" max="5" step="0.1" value="0.55"></div>
+ <div class="row"><span>Jiroskop Y (Dikey)</span><input type="range" id="setGyroY" min="0.1" max="5" step="0.1" value="0.65"></div>
  <div class="row"><span>Jiroskop X Ters</span><input type="checkbox" id="setGyroInvX"></div>
  <div class="row"><span>Jiroskop Y Ters</span><input type="checkbox" id="setGyroInvY"></div>
- <div class="row"><span>Jiroskop Ölü Bölge</span><input type="range" id="setGyroDead" min="0" max="3" step="0.1" value="0.45"></div>
+ <div class="row"><span>Jiroskop Ölü Bölge</span><input type="range" id="setGyroDead" min="0" max="3" step="0.1" value="0.85"></div>
  <div class="row"><span>Buton Boyutu</span><input type="range" id="setBtnSize" min="0.65" max="1.5" step="0.05" value="1"></div>
  <div class="row"><span>Buton Saydamlığı</span><input type="range" id="setBtnOp" min="0.25" max="1" step="0.05" value="0.85"></div>
  <div class="row"><span>Buton Düzeni</span><button id="btnEditOpen" style="padding:6px 12px;border-radius:8px;border:0;background:#fbbf24;color:#111827;font-weight:800;cursor:pointer">🎮 Düzenle</button></div>
@@ -533,6 +533,8 @@ const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPrefere
 R.setClearColor(0x070b12,1);
 R.shadowMap.enabled=true;
 R.shadowMap.type=THREE.PCFSoftShadowMap;
+const MAX_TEX_SIZE=Math.min(4096,R.capabilities.maxTextureSize||4096);
+const MAX_ANISO=Math.min(8,R.capabilities.getMaxAnisotropy?R.capabilities.getMaxAnisotropy():4);
 
 function getViewportSize(){
  const vv=window.visualViewport;
@@ -546,7 +548,7 @@ const hemi=new THREE.HemisphereLight(0xffffff,0x445533,1.2);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff5dc,1.05);
 sun.position.set(30,60,20);
 sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(MAX_TEX_SIZE,MAX_TEX_SIZE);
 sun.shadow.camera.near=5;
 sun.shadow.camera.far=160;
 sun.shadow.camera.left=-55;
@@ -577,15 +579,16 @@ if(window.visualViewport){
  window.visualViewport.addEventListener('resize',resizeRenderer);
 }
 
-const DEF={sens:1.1,adsSens:0.6,snd:true,shad:true,fov:75,joy:1,skin:0,fps:60,qual:'2048',pr:2.0,fog:190,shadSize:'2048',fpsShow:true,gyro:false,gyroMode:'ads',gyroSens:1.0,gyroSensX:0.85,gyroSensY:1.05,gyroInvX:false,gyroInvY:false,gyroDead:0.45,btnSize:1,btnOp:0.85,btnPos:{}};
+const DEF={sens:1.1,adsSens:0.6,snd:true,shad:true,fov:75,joy:1,skin:0,fps:60,qual:'4096',pr:2.0,fog:190,shadSize:'4096',fpsShow:true,gyro:false,gyroMode:'ads',gyroSens:0.7,gyroSensX:0.55,gyroSensY:0.65,gyroInvX:false,gyroInvY:false,gyroDead:0.85,btnSize:1,btnOp:0.85,btnPos:{}};
 let SET=Object.assign({},DEF);
-try{const s=localStorage.getItem('br_set_v3');if(s)SET=Object.assign(SET,JSON.parse(s))}catch(e){}
+try{const s=localStorage.getItem('br_set_v4');if(s)SET=Object.assign(SET,JSON.parse(s))}catch(e){}
 if(!SET.btnPos)SET.btnPos={};
 SET.fps=60;
 SET.shad=true;
-SET.shadSize='2048';
-if(SET.pr<1.5)SET.pr=2.0;
-function saveSet(){try{localStorage.setItem('br_set_v3',JSON.stringify(SET))}catch(e){}}
+if(!SET.shadSize)SET.shadSize='4096';
+if(SET.gyroSens>1.2)SET.gyroSens=0.7;
+if(SET.gyroDead<0.5)SET.gyroDead=0.85;
+function saveSet(){try{localStorage.setItem('br_set_v4',JSON.stringify(SET))}catch(e){}}
 
 let STATS={bestKills:0,bestTime:0,wins:0,games:0};
 try{const s=localStorage.getItem('br_stats');if(s)STATS=Object.assign(STATS,JSON.parse(s))}catch(e){}
@@ -901,7 +904,7 @@ function updateMenuBadges(){
  $('mPassSub').textContent='Aşama '+cur+'/'+PASS_MAX;
  $('mMoneyBadge').textContent='🪙 '+MONEY;
  $('mRpLabel').textContent=rankPoints()+' RP';
- $('mModePill').textContent='MOD: '+(MODE_LABELS[SELMODE]||SELMODE.toUpperCase())+' · 2048 & 60 FPS SABİT';
+ $('mModePill').textContent='MOD: '+(MODE_LABELS[SELMODE]||SELMODE.toUpperCase())+' · 4096 & SABİT 60 FPS';
  $('marketMoney').textContent='🪙 '+MONEY;
  $('skinCountBadge').textContent=SKIN_STATE.owned.length+' / '+ALL_SKINS.length+' Açık';
  syncShowcaseSkin();
@@ -983,10 +986,18 @@ const VX=N/2,VZ=N/2,H=[];
 for(let x=0;x<N;x++){H[x]=[];for(let z=0;z<N;z++){const d=Math.max(Math.abs(x-C5),Math.abs(z-C5))/C5;const h=5+3.5*Math.sin(x*.12)+3.5*Math.cos(z*.1)+2*Math.sin((x+z)*.2)+1.5*Math.sin(x*.31)*Math.cos(z*.27)+3*Math.sin(x*.045+1)*Math.cos(z*.04)-Math.pow(Math.max(0,d-.7)/.3,2)*9;const vr=Math.hypot(x-VX,z-VZ),vt=Math.max(0,Math.min(1,(44-vr)/6));H[x][z]=Math.max(WL-.6,h*(1-vt)+4.6*vt)}}
 const gh=(x,z)=>{if(typeof x!=='number'||typeof z!=='number'||isNaN(x)||isNaN(z))return WL;if(x<0||z<0||x>N-1||z>N-1)return 99;const i=x|0,k=z|0,fx=x-i,fz=z-k,i2=Math.min(i+1,N-1),k2=Math.min(k+1,N-1);return H[i][k]*(1-fx)*(1-fz)+H[i2][k]*fx*(1-fz)+H[i][k2]*(1-fx)*fz+H[i2][k2]*fx*fz};
 
-function tex(fn,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=R.capabilities.getMaxAnisotropy?Math.min(8,R.capabilities.getMaxAnisotropy()):4;return t}
+function tex(fn,w,h){
+ const tw=Math.min(w,MAX_TEX_SIZE),th=Math.min(h,MAX_TEX_SIZE);
+ const c=document.createElement('canvas');c.width=tw;c.height=th;
+ fn(c.getContext('2d'),tw,th);
+ const t=new THREE.CanvasTexture(c);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.anisotropy=MAX_ANISO;
+ return t;
+}
 
-// Klasik sade arazi ve su (MeshBasicMaterial) + 2048 yüksek detaylı doku/gölge
-{const M=140,tg=new THREE.PlaneGeometry(N-1,N-1,M-1,M-1);tg.rotateX(-Math.PI/2);const tp=tg.attributes.position,tc=new Float32Array(M*M*3),c=new THREE.Color();for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=j*M+i,x=i*(N-1)/(M-1),z=j*(N-1)/(M-1),h=gh(x,z);tp.setXYZ(k,x-C5,h,z-C5);const sl=Math.hypot(gh(Math.min(N-1,x+1),z)-gh(Math.max(0,x-1),z),gh(x,Math.min(N-1,z+1))-gh(x,Math.max(0,z-1)))/2,n=.88+Math.random()*.24;const vr=Math.hypot(x-VX,z-VZ);if(vr<39)c.setHex(0x74884f);else if(h<WL+.1)c.setHex(0x7a7a55);else if(h<WL+.9)c.setHex(0xcbbd8a);else if(sl>.9)c.setHex(0x80786a);else if(h>11)c.setHex(0xdfe3e6);else c.setHSL(.24-h*.004,.34,.26+h*.012);c.multiplyScalar(n);tc.set([c.r,c.g,c.b],k*3)}tg.setAttribute('color',new THREE.BufferAttribute(tc,3));const t=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({vertexColors:true}));t.position.set(C5,0,C5);t.receiveShadow=true;scene.add(t);const w=new THREE.Mesh(new THREE.PlaneGeometry(520,520),new THREE.MeshBasicMaterial({color:0x2b6cb0,transparent:true,opacity:.82}));w.rotation.x=-Math.PI/2;w.position.set(C5,WL,C5);scene.add(w)}
+// 4096 yüksek detaylı doku/gölge + akıcı sabit 60 FPS arazi ve su
+{const M=132,tg=new THREE.PlaneGeometry(N-1,N-1,M-1,M-1);tg.rotateX(-Math.PI/2);const tp=tg.attributes.position,tc=new Float32Array(M*M*3),c=new THREE.Color();for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=j*M+i,x=i*(N-1)/(M-1),z=j*(N-1)/(M-1),h=gh(x,z);tp.setXYZ(k,x-C5,h,z-C5);const sl=Math.hypot(gh(Math.min(N-1,x+1),z)-gh(Math.max(0,x-1),z),gh(x,Math.min(N-1,z+1))-gh(x,Math.max(0,z-1)))/2,n=.88+Math.random()*.24;const vr=Math.hypot(x-VX,z-VZ);if(vr<39)c.setHex(0x74884f);else if(h<WL+.1)c.setHex(0x7a7a55);else if(h<WL+.9)c.setHex(0xcbbd8a);else if(sl>.9)c.setHex(0x80786a);else if(h>11)c.setHex(0xdfe3e6);else c.setHSL(.24-h*.004,.34,.26+h*.012);c.multiplyScalar(n);tc.set([c.r,c.g,c.b],k*3)}tg.setAttribute('color',new THREE.BufferAttribute(tc,3));const t=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({vertexColors:true}));t.position.set(C5,0,C5);t.receiveShadow=true;scene.add(t);const w=new THREE.Mesh(new THREE.PlaneGeometry(520,520),new THREE.MeshBasicMaterial({color:0x2b6cb0,transparent:true,opacity:.82}));w.rotation.x=-Math.PI/2;w.position.set(C5,WL,C5);scene.add(w)}
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const trees=[],rocks=[],nodes=[];
 for(let i=0;i<2500&&trees.length<170;i++){const x=4+rnd()*(N-8),z=4+rnd()*(N-8),h=gh(x,z);if(h<WL+1.2||h>10||Math.hypot(x-VX,z-VZ)<40)continue;const o={x,z,h,s:.8+rnd()*.7,t:'w'};trees.push(o);nodes.push(o)}
@@ -998,7 +1009,7 @@ function bake(root){root.updateMatrixWorld(true);const P=[],Nm=[],C=[];root.trav
 const BL=[],ROADS=[],SHOP_POS={x:0,z:0,set:false};
 const GRID=8,BGRID={};
 function rebuildBGrid(){for(const k in BGRID)delete BGRID[k];for(const b of BL){if(!b)continue;const x0=Math.floor((b.x-b.w/2-1)/GRID),x1=Math.floor((b.x+b.w/2+1)/GRID),z0=Math.floor((b.z-b.d/2-1)/GRID),z1=Math.floor((b.z+b.d/2+1)/GRID);for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx+','+gz;(BGRID[k]=BGRID[k]||[]).push(b)}}}
-{const ry=gh(VX,VZ)+.03,rt=tex((g,w,h)=>{g.fillStyle='#3a3c3f';g.fillRect(0,0,w,h);g.fillStyle='#d9d9d0';g.fillRect(w*.06,0,w*.03,h);g.fillRect(w*.91,0,w*.03,h);g.fillStyle='#e8c53a';g.fillRect(w/2-w*.015,0,w*.03,h*.55)},2048,2048);[[0,1],[20,1],[-20,1],[0,0],[20,0],[-20,0]].forEach(([o,ns],k)=>{const t=rt.clone();t.needsUpdate=true;t.repeat.set(1,7.5);const m=new THREE.Mesh(new THREE.PlaneGeometry(5,60),new THREE.MeshBasicMaterial({map:t}));m.rotation.x=-Math.PI/2;m.rotation.z=ns?0:Math.PI/2;m.position.set(ns?VX+o:VX,ry+k*.004,ns?VZ:VZ+o);m.receiveShadow=true;scene.add(m);ROADS.push(ns?[VX+o,VZ,1]:[VX,VZ+o,0]);for(const sx of[-3.1,3.1]){const c=new THREE.Mesh(new THREE.BoxGeometry(ns?1.2:60,.14,ns?60:1.2),MC(0x9c9b94));c.position.set(ns?VX+o+sx:VX,ry+.04,ns?VZ:VZ+o+sx);c.receiveShadow=true;scene.add(c)}});const pos=[];for(const o of[-20,0,20])for(const k of[-26,-9,9,26]){pos.push([VX+o+3.3,VZ+k],[VX+k,VZ+o-3.3])}const pl=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.09,5.2,6),MC(0x2b2e33),pos.length),hd=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.14,.32),MC(0xe8e4c8),pos.length),D=new THREE.Object3D();pos.forEach(([x,z],i)=>{const y=gh(x,z);D.position.set(x,y+2.6,z);D.updateMatrix();pl.setMatrixAt(i,D.matrix);D.position.set(x,y+5.2,z);D.updateMatrix();hd.setMatrixAt(i,D.matrix)});scene.add(pl,hd)}
+{const ry=gh(VX,VZ)+.03,rt=tex((g,w,h)=>{g.fillStyle='#3a3c3f';g.fillRect(0,0,w,h);g.fillStyle='#d9d9d0';g.fillRect(w*.06,0,w*.03,h);g.fillRect(w*.91,0,w*.03,h);g.fillStyle='#e8c53a';g.fillRect(w/2-w*.015,0,w*.03,h*.55)},4096,4096);[[0,1],[20,1],[-20,1],[0,0],[20,0],[-20,0]].forEach(([o,ns],k)=>{const t=rt.clone();t.needsUpdate=true;t.repeat.set(1,7.5);const m=new THREE.Mesh(new THREE.PlaneGeometry(5,60),new THREE.MeshBasicMaterial({map:t}));m.rotation.x=-Math.PI/2;m.rotation.z=ns?0:Math.PI/2;m.position.set(ns?VX+o:VX,ry+k*.004,ns?VZ:VZ+o);m.receiveShadow=true;scene.add(m);ROADS.push(ns?[VX+o,VZ,1]:[VX,VZ+o,0]);for(const sx of[-3.1,3.1]){const c=new THREE.Mesh(new THREE.BoxGeometry(ns?1.2:60,.14,ns?60:1.2),MC(0x9c9b94));c.position.set(ns?VX+o+sx:VX,ry+.04,ns?VZ:VZ+o+sx);c.receiveShadow=true;scene.add(c)}});const pos=[];for(const o of[-20,0,20])for(const k of[-26,-9,9,26]){pos.push([VX+o+3.3,VZ+k],[VX+k,VZ+o-3.3])}const pl=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.09,5.2,6),MC(0x2b2e33),pos.length),hd=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.14,.32),MC(0xe8e4c8),pos.length),D=new THREE.Object3D();pos.forEach(([x,z],i)=>{const y=gh(x,z);D.position.set(x,y+2.6,z);D.updateMatrix();pl.setMatrixAt(i,D.matrix);D.position.set(x,y+5.2,z);D.updateMatrix();hd.setMatrixAt(i,D.matrix)});scene.add(pl,hd)}
 const winT=n=>tex((g,w,h)=>{g.fillStyle='#e8e3d8';g.fillRect(0,0,w,h);g.fillStyle='rgba(0,0,0,.06)';g.fillRect(0,h-h*.06,w,h*.06);for(let i=0;i<n;i++){const cx=w*(i+.5)/n,ww=w/n*.5;g.fillStyle='#d6d0c2';g.fillRect(cx-ww/2-w*.03,h*.2-h*.04,ww+w*.06,h*.5+h*.08);g.fillStyle='#3d4d5a';g.fillRect(cx-ww/2,h*.2,ww,h*.5);g.fillStyle='#9cc3dd';g.fillRect(cx-ww/2+w*.02,h*.2+h*.03,ww-w*.04,h*.18);g.fillStyle='#2a3640';g.fillRect(cx-w*.008,h*.2,w*.016,h*.5)}},2048,1536);
 const TX=[winT(2),winT(1),tex((g,w,h)=>{g.fillStyle='#d9d2c0';g.fillRect(0,0,w,h);g.fillStyle='#2f3d48';g.fillRect(w*.06,h*.28,w*.88,h*.55);g.fillStyle='#8fb8d3';g.fillRect(w*.09,h*.32,w*.82,h*.2);g.fillStyle='#b9b3a2';g.fillRect(0,h*.88,w,h*.12)},2048,1536)],TN=[0xffffff,0xf1d9b5,0xd7e0e8,0xe8c9c0,0xd5e3c8,0xe9e0a8];
 function bld(dx,dz,w,d,h,ty,i,isShop){
@@ -1153,7 +1164,10 @@ function toggleDrive(){
  if(drive){
   const v=drive;drive=null;driveIdx=-1;
   const vx=v&&typeof v.x==='number'?v.x:P.x,vz=v&&typeof v.z==='number'?v.z:P.z;
-  P.x=vx+2;P.z=vz;P.y=gY(P.x,P.z,10);gun.visible=true;applyWeaponSkinVisual(P.w);
+  let ex=vx+2.2,ez=vz;
+  if(inB(ex,ez,0.45)){ex=vx-2.2}
+  if(inB(ex,ez,0.45)){ex=vx;ez=vz+2.2}
+  P.x=Math.max(2,Math.min(N-2,ex));P.z=Math.max(2,Math.min(N-2,ez));P.y=gY(P.x,P.z,10);P.vy=0;gun.visible=true;applyWeaponSkinVisual(P.w);
   msg('Araçtan inildi');
   return;
  }
@@ -1656,13 +1670,13 @@ $('lStartBtn').onclick=()=>{MODE=$('lModeSelect').value||MODE;if(mpWs&&mpWs.read
 $('lLeaveBtn').onclick=()=>{if(mpWs&&mpWs.readyState===WebSocket.OPEN)mpWs.send(JSON.stringify({type:'leave_lobby'}))};
 
 function applyShadowMapSize(sz){
- const n=parseInt(sz,10)||2048;
+ const n=Math.min(MAX_TEX_SIZE,parseInt(sz,10)||4096);
  sun.shadow.mapSize.set(n,n);
  if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
 }
 function applySet(){
  SET.shad=true;
- SET.shadSize=SET.shadSize||'2048';
+ SET.shadSize=SET.shadSize||'4096';
  R.shadowMap.enabled=true;
  R.shadowMap.type=THREE.PCFSoftShadowMap;
  sun.castShadow=true;
@@ -1670,8 +1684,8 @@ function applySet(){
  $('setSens').value=SET.sens;$('setAdsSens').value=SET.adsSens;$('setJoy').value=SET.joy;$('setSnd').checked=SET.snd;
  $('setFov').value=SET.fov;$('setFps').value=SET.fps;$('setQual').value=SET.qual;$('setPR').value=SET.pr;
  $('setShad2').checked=true;$('setShadSize').value=SET.shadSize;$('setFog').value=SET.fog;$('setFpsShow').checked=SET.fpsShow;
- $('setGyro').checked=SET.gyro;$('setGyroMode').value=SET.gyroMode;$('setGyroSens').value=SET.gyroSens;$('setGyroX').value=SET.gyroSensX||0.85;$('setGyroY').value=SET.gyroSensY||1.05;
- $('setGyroInvX').checked=!!SET.gyroInvX;$('setGyroInvY').checked=!!SET.gyroInvY;$('setGyroDead').value=SET.gyroDead!==undefined?SET.gyroDead:0.45;
+ $('setGyro').checked=SET.gyro;$('setGyroMode').value=SET.gyroMode;$('setGyroSens').value=SET.gyroSens;$('setGyroX').value=SET.gyroSensX||0.55;$('setGyroY').value=SET.gyroSensY||0.65;
+ $('setGyroInvX').checked=!!SET.gyroInvX;$('setGyroInvY').checked=!!SET.gyroInvY;$('setGyroDead').value=SET.gyroDead!==undefined?SET.gyroDead:0.85;
  $('setBtnSize').value=SET.btnSize;$('setBtnOp').value=SET.btnOp;
  R.setPixelRatio(Math.min(devicePixelRatio,SET.pr));
  if(scene.fog&&scene.fog.density!==undefined)scene.fog.density=Math.max(0.002,0.68/Math.max(60,SET.fog));
@@ -1679,12 +1693,13 @@ function applySet(){
 }
 function applyQuality(){
  const q=SET.qual;
- if(q==='2048'){SET.pr=2.0;SET.fog=190;SET.shadSize='2048'}
+ if(q==='4096'){SET.pr=2.0;SET.fog=195;SET.shadSize='4096'}
+ else if(q==='2048'){SET.pr=1.85;SET.fog=185;SET.shadSize='2048'}
  else if(q==='perf'){SET.pr=1.2;SET.fog=130;SET.shadSize='1024'}
  else if(q==='low'){SET.pr=1.5;SET.fog=150;SET.shadSize='1024'}
  else if(q==='mid'){SET.pr=1.75;SET.fog=170;SET.shadSize='2048'}
- else if(q==='ultra'){SET.pr=2.25;SET.fog=210;SET.shadSize='2048'}
- else{SET.pr=2.0;SET.fog=190;SET.shadSize='2048'}
+ else if(q==='ultra'){SET.pr=2.25;SET.fog=210;SET.shadSize='4096'}
+ else{SET.pr=2.0;SET.fog=190;SET.shadSize='4096'}
  SET.shad=true;
  R.setPixelRatio(Math.min(devicePixelRatio,SET.pr));
  R.shadowMap.enabled=true;
@@ -1703,7 +1718,7 @@ $('setFps').onchange=e=>{SET.fps=+e.target.value||60;saveSet()};
 $('setQual').onchange=e=>{SET.qual=e.target.value;applyQuality()};
 $('setPR').oninput=e=>{SET.pr=+e.target.value;R.setPixelRatio(Math.min(devicePixelRatio,SET.pr));saveSet()};
 $('setShad2').onchange=e=>{SET.shad=true;e.target.checked=true;R.shadowMap.enabled=true;sun.castShadow=true;saveSet()};
-$('setShadSize').onchange=e=>{SET.shadSize=e.target.value||'2048';applyShadowMapSize(SET.shadSize);saveSet()};
+$('setShadSize').onchange=e=>{SET.shadSize=e.target.value||'4096';applyShadowMapSize(SET.shadSize);saveSet()};
 $('setFog').oninput=e=>{SET.fog=+e.target.value;if(scene.fog&&scene.fog.density!==undefined)scene.fog.density=Math.max(0.002,0.68/Math.max(60,SET.fog));saveSet()};
 $('setFpsShow').onchange=e=>{SET.fpsShow=e.target.checked;saveSet()};
 $('setGyro').onchange=e=>{SET.gyro=e.target.checked;if(SET.gyro){if(SET.gyroMode==='off')SET.gyroMode='always';$('setGyroMode').value=SET.gyroMode;requestGyro()}else gyro.active=false;saveSet()};
@@ -1748,6 +1763,7 @@ function reset(mode,fixedSpawn){
  let x,z;
  if(fixedSpawn&&typeof fixedSpawn.x==='number'&&typeof fixedSpawn.z==='number'&&!isNaN(fixedSpawn.x)&&!isNaN(fixedSpawn.z)){x=fixedSpawn.x;z=fixedSpawn.z}
  else{[x,z]=spawn()}
+ if(inB(x,z,0.8)){x+=3.2;z+=3.2}
  P={x,z,y:gY(x,z,10),vy:0,hp:100,armor:0,bombs:2,w:0,own:[true,false,false,false,false,false],mag:[15,0,0,0,0,1],res:[90,0,0,0,0,0],wood:0,stone:0,yaw:fixedSpawn&&typeof fixedSpawn.yaw==='number'&&!isNaN(fixedSpawn.yaw)?fixedSpawn.yaw:0,pitch:0,g:true,by:''};
  T=0;kills=0;deaths=0;DM_resp=0;DM_dead=false;rel=0;cool=0;fire=false;zoom=false;crOpen=false;$('cr').style.display='none';equip(0);
  Z.r=85;zm.visible=true;
@@ -1858,19 +1874,38 @@ function shoot(){
   if(q==0){cam.updateMatrixWorld();const m=cam.localToWorld(new THREE.Vector3(.25,-.2,-1)),p=trG.attributes.position;p.setXYZ(0,m.x,m.y,m.z);p.setXYZ(1,o.x+d.x*e,o.y+d.y*e,o.z+d.z*e);p.needsUpdate=true;trL.visible=true;trT=.05;FL.visible=true;FL.rotation.z=Math.random()*3;FL.scale.setScalar(1+Math.random()*.6)}
  }
 }
+function canStandAt(o,tx,tz,s){
+ if(typeof tx!=='number'||typeof tz!=='number'||isNaN(tx)||isNaN(tz))return false;
+ if(tx<1.5||tz<1.5||tx>N-1.5||tz>N-1.5)return false;
+ const h=gh(tx,tz);
+ if(isNaN(h)||h<=WL-1.5)return false;
+ if(h>(o.y||0)+s+0.65)return false;
+ const b=inB(tx,tz,0.42);
+ if(b&&(o.y||0)<b.t-0.65)return false;
+ return true;
+}
 function tryMove(o,dx,dz,s){
  if(!o||typeof o.x!=='number'||typeof o.z!=='number')return;
- const nx=o.x+dx,nz=o.z+dz;
- if(isNaN(nx)||isNaN(nz))return;
- const b=inB(nx,nz,0.35);if(b&&o.y<b.t-0.5)return;
- const h=gh(nx,nz);if(h>o.y+s+0.5)return;
- o.x=nx;o.z=nz;
+ if(isNaN(o.x)||isNaN(o.z)||isNaN(o.y)){
+  o.x=VX;o.z=VZ;o.y=gY(VX,VZ,10);o.vy=0;return;
+ }
+ if(!canStandAt(o,o.x,o.z,s)){
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+  for(const [rx,rz] of dirs){
+   const tx=o.x+rx*1.2,tz=o.z+rz*1.2;
+   if(canStandAt(o,tx,tz,s)){o.x=tx;o.z=tz;break}
+  }
+ }
+ const nx=o.x+(dx||0),nz=o.z+(dz||0);
+ if(canStandAt(o,nx,nz,s)){o.x=nx;o.z=nz;return}
+ if(canStandAt(o,nx,o.z,s)){o.x=nx;return}
+ if(canStandAt(o,o.x,nz,s)){o.z=nz;return}
 }
 let _targets=[];
 function updBot(b,dt){
  if(!b||b.dead||!b.g)return;
  b.lodT-=dt;
- if(b.lodT<=0){b.lodT=0.7;const d=Math.hypot((b.x||0)-P.x,(b.z||0)-P.z);if(d>50&&!b.lod){b.lod=true;if(b.parts)b.parts.forEach(p=>{if(p)p.visible=false});if(!b._farModel){b._farModel=new THREE.Mesh(new THREE.BoxGeometry(.5,1.6,.3),MC(0x56603f));scene.add(b._farModel)}b._farModel.visible=true}else if(d<=50&&b.lod){b.lod=false;if(b.parts)b.parts.forEach(p=>{if(p)p.visible=true});if(!b._farModel)b._farModel.visible=false}}
+ if(b.lodT<=0){b.lodT=0.7;const d=Math.hypot((b.x||0)-P.x,(b.z||0)-P.z);if(d>50&&!b.lod){b.lod=true;if(b.parts)b.parts.forEach(p=>{if(p)p.visible=false});if(!b._farModel){b._farModel=new THREE.Mesh(new THREE.BoxGeometry(.5,1.6,.3),MC(0x56603f));scene.add(b._farModel)}b._farModel.visible=true}else if(d<=50&&b.lod){b.lod=false;if(b.parts)b.parts.forEach(p=>{if(p)p.visible=true});if(b._farModel)b._farModel.visible=false}}
  b.tt-=dt;
  const out=isBattleRoyaleMode(MODE)&&Math.hypot((b.x||0)-N/2,(b.z||0)-N/2)>Z.r-3;
  if(b.tt<=0||Math.hypot((b.tx||0)-(b.x||0),(b.tz||0)-(b.z||0))<1){b.tt=2+Math.random()*3;if(out){b.tx=N/2+Math.random()*8-4;b.tz=N/2+Math.random()*8-4}else{b.tx=(b.x||0)+Math.random()*30-15;b.tz=(b.z||0)+Math.random()*30-15}}
@@ -1895,18 +1930,18 @@ function updP(dt){
  if(state!=='play')return;
  bombCooldown=Math.max(0,bombCooldown-dt);
  if(SET.gyro&&gyro.active&&(SET.gyroMode==='always'||(SET.gyroMode==='ads'&&zoom))){
-  const kx=SET.gyroSens*(SET.gyroSensX||0.85)*0.65;
-  const ky=SET.gyroSens*(SET.gyroSensY||1.05)*0.75;
+  const kx=SET.gyroSens*(SET.gyroSensX||0.55)*0.32;
+  const ky=SET.gyroSens*(SET.gyroSensY||0.65)*0.36;
   const sx=SET.gyroInvX?-1:1, sy=SET.gyroInvY?-1:1;
   const targetYawDelta=-gyro.yawVel*kx*dt*sx;
   const targetPitchDelta=-gyro.pitchVel*ky*dt*sy;
-  gyro.smoothYaw=(gyro.smoothYaw||0)+(targetYawDelta-(gyro.smoothYaw||0))*Math.min(1,dt*22);
-  gyro.smoothPitch=(gyro.smoothPitch||0)+(targetPitchDelta-(gyro.smoothPitch||0))*Math.min(1,dt*22);
+  gyro.smoothYaw=(gyro.smoothYaw||0)+(targetYawDelta-(gyro.smoothYaw||0))*Math.min(1,dt*14);
+  gyro.smoothPitch=(gyro.smoothPitch||0)+(targetPitchDelta-(gyro.smoothPitch||0))*Math.min(1,dt*14);
   P.yaw+=gyro.smoothYaw;
   P.pitch=Math.max(-1.45,Math.min(1.45,P.pitch+gyro.smoothPitch));
-  gyro.yawVel*=0.72;gyro.pitchVel*=0.72;
+  gyro.yawVel*=0.58;gyro.pitchVel*=0.58;
  }else{
-  gyro.smoothYaw=0;gyro.smoothPitch=0;
+  gyro.smoothYaw=0;gyro.smoothPitch=0;gyro.yawVel=0;gyro.pitchVel=0;
  }
  if(drive){
   if(!drive.m||typeof drive.x!=='number'||typeof drive.z!=='number'){drive=null;driveIdx=-1}
@@ -1914,8 +1949,8 @@ function updP(dt){
    const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-mv.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+mv.x;
    let speed=0;
    if(f||s){
-    drive.rot=(drive.rot||0)-s*dt*1.85;
-    speed=f>0?11:(f<0?-5:0);
+    drive.rot=(drive.rot||0)-s*dt*1.95;
+    speed=f>0?12.5:(f<0?-6:0);
     const sp=speed*dt;
     const nx=drive.x-Math.sin(drive.rot)*sp;
     const nz=drive.z-Math.cos(drive.rot)*sp;
@@ -1958,9 +1993,15 @@ function updP(dt){
   }
  }
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-mv.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+mv.x,l=Math.hypot(f,s);
- if(l>.05){const k=(keys.ShiftLeft?7:4.5)*(zoom?.6:1)*(touch?1.25:1)*dt/Math.max(l,1),sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove(P,(-sn*f+cs*s)*k,(-cs*f-sn*s)*k,.6)}
- if((keys.Space||jumpReq)&&P.g){P.vy=8.5;P.g=false}jumpReq=false;
+ if(l>.05){
+  const baseSpd=keys.ShiftLeft?10.5:7.2;
+  const k=baseSpd*(zoom?.65:1)*(touch?1.35:1)*dt/Math.max(l,1);
+  const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);
+  tryMove(P,(-sn*f+cs*s)*k,(-cs*f-sn*s)*k,.75);
+ }
+ if((keys.Space||jumpReq)&&P.g){P.vy=8.8;P.g=false}jumpReq=false;
  P.vy-=25*dt;P.y+=P.vy*dt;const g=gY(P.x,P.z,P.y);if(P.y<=g){P.y=g;P.vy=0;P.g=true}else P.g=false;
+ if(isNaN(P.y)||P.y<-10){P.y=gY(P.x,P.z,10);P.vy=0;P.g=true}
  cam.position.set(P.x,P.y+1.6,P.z);cam.rotation.y=P.yaw;cam.rotation.x=P.pitch;
  cool=Math.max(0,cool-dt);gcd=Math.max(0,gcd-dt);
  if(rel>0){rel=Math.max(0,rel-dt);gun.rotation.x=.6;if(rel===0){const t=Math.min(W[P.w].m-P.mag[P.w],P.res[P.w]);P.mag[P.w]+=t;P.res[P.w]-=t;gun.rotation.x=0}}
@@ -2170,7 +2211,7 @@ const FIXED_FPS=60;
 const FIXED_FRAME_MS=1000/FIXED_FPS;
 const FIXED_DT=1/FIXED_FPS;
 let last=performance.now(),lastFrame=performance.now()-FIXED_FRAME_MS,fpsAcc=0,fpsCnt=0,fpsVal=60,lastMpSync=0,initFrameCount=0;
-let gyro={active:false,listening:false,lastA:0,lastB:0,lastG:0,yawVel:0,pitchVel:0,smoothYaw:0,smoothPitch:0,deadzone:0.45,smooth:0.62};
+let gyro={active:false,listening:false,lastA:0,lastB:0,lastG:0,lastTs:0,yawVel:0,pitchVel:0,smoothYaw:0,smoothPitch:0,deadzone:0.85,smooth:0.76};
 function requestGyro(){
  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
   DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted'){startGyro();msg('Jiroskop aktif')}else msg('Jiroskop izni verilmedi')}).catch(()=>startGyro());
@@ -2185,6 +2226,9 @@ function startGyro(){
  const handler=e=>{
   if(!SET.gyro||SET.gyroMode==='off'||state!=='play')return;
   if(e.alpha===null&&e.beta===null&&e.gamma===null)return;
+  const nowG=performance.now();
+  const dtG=Math.max(0.012,Math.min(0.08,(nowG-(gyro.lastTs||nowG))/1000));
+  gyro.lastTs=nowG;
   const rawA=typeof e.alpha==='number'?e.alpha:0;
   const rawB=typeof e.beta==='number'?e.beta:0;
   const rawG=typeof e.gamma==='number'?e.gamma:0;
@@ -2197,13 +2241,17 @@ function startGyro(){
   if(!gyro.active){gyro.lastA=rawA;gyro.lastB=vert;gyro.lastG=horz;gyro.active=true;return}
   let dHorz=horz-gyro.lastG;
   let dVert=vert-gyro.lastB;
-  if(Math.abs(dHorz)>35||Math.abs(dVert)>35){gyro.lastA=rawA;gyro.lastB=vert;gyro.lastG=horz;return}
-  const dz=SET.gyroDead!==undefined?SET.gyroDead:0.45;
-  const yawInput=Math.abs(dHorz)>dz?Math.max(-6,Math.min(6,dHorz)):0;
-  const pitchInput=Math.abs(dVert)>dz?Math.max(-6,Math.min(6,dVert)):0;
+  if(dHorz>180)dHorz-=360;else if(dHorz<-180)dHorz+=360;
+  if(dVert>180)dVert-=360;else if(dVert<-180)dVert+=360;
+  gyro.lastA=rawA;gyro.lastB=vert;gyro.lastG=horz;
+  if(Math.abs(dHorz)>14||Math.abs(dVert)>14)return;
+  const rateH=dHorz/dtG;
+  const rateV=dVert/dtG;
+  const dz=(SET.gyroDead!==undefined?SET.gyroDead:0.85)*18;
+  const yawInput=Math.abs(rateH)>dz?Math.max(-90,Math.min(90,rateH-Math.sign(rateH)*dz)):0;
+  const pitchInput=Math.abs(rateV)>dz?Math.max(-90,Math.min(90,rateV-Math.sign(rateV)*dz)):0;
   gyro.yawVel=gyro.yawVel*gyro.smooth+yawInput*(1-gyro.smooth);
   gyro.pitchVel=gyro.pitchVel*gyro.smooth+pitchInput*(1-gyro.smooth);
-  gyro.lastA=rawA;gyro.lastB=vert;gyro.lastG=horz;
  };
  addEventListener('deviceorientation',handler,true);
 }
@@ -2372,36 +2420,46 @@ function loop(now){
    const bm=BOMBS[i];if(!bm||!bm.m){BOMBS.splice(i,1);continue}
    bm.t-=dt;bm.vy-=22*dt;
    bm.m.position.x+=bm.vx*dt;bm.m.position.y+=bm.vy*dt;bm.m.position.z+=bm.vz*dt;
-   const g=gh(bm.m.position.x,bm.m.position.z);
-   if(bm.m.position.y<=g){bm.m.position.y=g;bm.vx*=.4;bm.vz*=.4;bm.vy=0}
+   const gy=gh(bm.m.position.x,bm.m.position.z);
+   if(bm.m.position.y<gy+.15){bm.m.position.y=gy+.15;bm.vy*=-.35;bm.vx*=.7;bm.vz*=.7}
    if(bm.t<=0){
-    const exPos=bm.m.position.clone();
-    spawnExplosionEffect(exPos);
-    sfxGrenadeBoom();
+    const ep=bm.m.position.clone();
     scene.remove(bm.m);BOMBS.splice(i,1);
-    for(const b of [...bots]){if(b&&!b.dead&&!b.duo){const d=Math.hypot(b.x-exPos.x,b.z-exPos.z);if(d<8)hurt(b,95*(1-d/9),true)}}
-    if(Math.hypot(P.x-exPos.x,P.z-exPos.z)<4.5)hurt(P,35,false,{n:'Bomba'});
+    spawnExplosionEffect(ep);
+    sfxGrenadeBoom();
+    for(const b of [...bots]){
+     if(!b||b.dead||b.duo)continue;
+     const dist=Math.hypot((b.x||0)-ep.x,(b.z||0)-ep.z);
+     if(dist<8.5){hurt(b,Math.round(125*(1-dist/9)),true);hf=.22}
+    }
+    if(mpInRoom&&mpInMatch&&mpWs&&mpWs.readyState===WebSocket.OPEN){
+     for(const [remId,remM] of mpAvatars.entries()){
+      if(!remM||!remM.position)continue;
+      const dist=Math.hypot(remM.position.x-ep.x,remM.position.z-ep.z);
+      if(dist<8.5){
+       mpWs.send(JSON.stringify({type:'hit',targetId:remId,dmg:Math.round(125*(1-dist/9))}));
+      }
+     }
+    }
+    const pDist=Math.hypot(P.x-ep.x,(P.y+1)-ep.y,P.z-ep.z);
+    if(pDist<4.2){hurt(P,Math.round(28*(1-pDist/4.5)),false,{n:'Bomba'})}
    }
   }
   for(let i=explosions.length-1;i>=0;i--){
-   const ex=explosions[i];
-   ex.t+=dt;
-   const p=Math.min(1,ex.t/ex.maxT);
-   const sc=0.8+p*9.5;
-   ex.mesh.scale.setScalar(sc);
-   ex.mat.opacity=Math.max(0,(1-p)*0.85);
+   const ex=explosions[i];ex.t+=dt;
+   const prog=Math.min(1,ex.t/ex.maxT);
+   ex.mesh.scale.setScalar(1+prog*9.5);
+   ex.mat.opacity=0.9*(1-prog);
    if(ex.t>=ex.maxT){scene.remove(ex.mesh);ex.mesh.geometry.dispose();ex.mat.dispose();explosions.splice(i,1)}
   }
-  fd=Math.max(0,fd-dt);hf=Math.max(0,hf-dt);
-  if(mT>0){mT-=dt;if(mT<=0)$('msg').textContent=''}
+  fd=Math.max(0,fd-dt);hf=Math.max(0,hf-dt);if(mT>0){mT-=dt;if(mT<=0)$('msg').textContent=''}
   for(let i=KF.length-1;i>=0;i--){KF[i].l-=dt;if(KF[i].l<=0)KF.splice(i,1)}
-  sun.position.set(P.x+20,45,P.z+15);sun.target.position.set(P.x,P.y,P.z);
   hud();
  }else{
   updateRemoteInterpolation(dt);
  }
+ sun.position.set(P.x+25,55,P.z+20);sun.target.position.set(P.x,P.y,P.z);
  R.render(scene,cam);
 }
-updateMenuBadges();
 requestAnimationFrame(loop);
 </script></body></html>
