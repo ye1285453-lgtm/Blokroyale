@@ -18,6 +18,21 @@ function normalizeMode(rawMode, fallback = 'br_solo') {
   return fallback;
 }
 
+function getTeamConfig(mode) {
+  const m = normalizeMode(mode);
+  if (m === 'br_squad') return { teamSize: 4, prefix: 'Manga', labelPrefix: 'Manga' };
+  if (m === 'br_duo') return { teamSize: 2, prefix: 'Takım', labelPrefix: 'Takım' };
+  return { teamSize: 1, prefix: 'Solo', labelPrefix: 'Solo' };
+}
+
+function formatTeamSlot(mode, slotNumber) {
+  const m = normalizeMode(mode);
+  const n = Math.max(1, Math.min(8, Number(slotNumber) || 1));
+  if (m === 'br_squad') return { key: `Manga_${n}`, label: `Manga ${n}` };
+  if (m === 'br_duo') return { key: `Takım_${n}`, label: `Takım ${n}` };
+  return null;
+}
+
 function makeId() {
   return crypto.randomBytes(4).toString('hex');
 }
@@ -40,19 +55,46 @@ function broadcastRoom(room, payload, excludeId = null) {
 function assignTeams(room) {
   if (!room) return;
   const mode = normalizeMode(room.mode);
-  const teamSize = mode === 'br_squad' ? 4 : mode === 'br_duo' ? 2 : 1;
-  const prefix = mode === 'br_squad' ? 'Manga' : mode === 'br_duo' ? 'Takım' : 'Solo';
-  let idx = 0;
-  for (const c of room.clients.values()) {
-    if (teamSize === 1) {
+  const { teamSize, prefix, labelPrefix } = getTeamConfig(mode);
+
+  if (teamSize === 1) {
+    for (const c of room.clients.values()) {
       c.team = c.id;
       c.teamLabel = 'Solo';
-    } else {
-      const groupNum = Math.floor(idx / teamSize) + 1;
-      c.team = `${prefix}_${groupNum}`;
-      c.teamLabel = `${prefix} ${groupNum}`;
     }
-    idx++;
+    return;
+  }
+
+  const counts = new Map();
+  const unassigned = [];
+
+  for (const c of room.clients.values()) {
+    if (c.preferredTeam) {
+      const cur = counts.get(c.preferredTeam) || 0;
+      if (cur < teamSize) {
+        c.team = c.preferredTeam;
+        const numMatch = String(c.preferredTeam).match(/(\d+)$/);
+        const num = numMatch ? numMatch[1] : '1';
+        c.teamLabel = c.preferredTeamLabel || `${labelPrefix} ${num}`;
+        counts.set(c.preferredTeam, cur + 1);
+        continue;
+      }
+      c.preferredTeam = null;
+      c.preferredTeamLabel = null;
+    }
+    unassigned.push(c);
+  }
+
+  let nextGroupNum = 1;
+  for (const c of unassigned) {
+    while ((counts.get(`${prefix}_${nextGroupNum}`) || 0) >= teamSize) {
+      nextGroupNum++;
+    }
+    const key = `${prefix}_${nextGroupNum}`;
+    const label = `${labelPrefix} ${nextGroupNum}`;
+    c.team = key;
+    c.teamLabel = label;
+    counts.set(key, (counts.get(key) || 0) + 1);
   }
 }
 
@@ -65,6 +107,7 @@ function serializeRoom(room) {
       name: c.name,
       team: c.team || pid,
       teamLabel: c.teamLabel || 'Solo',
+      preferredTeam: c.preferredTeam || null,
       ready: !!c.ready,
       alive: c.alive !== false,
       kills: c.kills || 0,
@@ -114,8 +157,7 @@ function buildSpawns(room) {
   return spawns;
 }
 
-function finishRoomMatch(room, winnerClient = null) {
-  if (!room) return;
+function resetRoomToLobby(room) {
   room.phase = 'lobby';
   for (const p of room.clients.values()) {
     p.ready = false;
@@ -124,6 +166,12 @@ function finishRoomMatch(room, winnerClient = null) {
     p.vehIdx = -1;
     p.lastAttackerId = null;
   }
+  assignTeams(room);
+  broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+}
+
+function finishRoomMatch(room, winnerClient = null) {
+  if (!room) return;
   if (winnerClient) {
     sendJson(winnerClient.ws, {
       type: 'match_win',
@@ -132,7 +180,7 @@ function finishRoomMatch(room, winnerClient = null) {
       teamLabel: winnerClient.teamLabel
     });
   }
-  broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+  resetRoomToLobby(room);
 }
 
 function checkMatchEndOnLeaveOrDeath(room) {
@@ -157,17 +205,9 @@ function checkMatchEndOnLeaveOrDeath(room) {
         teamLabel: wClient.teamLabel
       });
     }
-    room.phase = 'lobby';
-    for (const p of room.clients.values()) {
-      p.ready = false;
-      p.alive = true;
-      p.inCar = false;
-      p.vehIdx = -1;
-      p.lastAttackerId = null;
-    }
-    broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+    resetRoomToLobby(room);
   } else if (aliveList.length === 0) {
-    finishRoomMatch(room, null);
+    resetRoomToLobby(room);
   }
 }
 
@@ -294,6 +334,8 @@ wss.on('connection', (ws) => {
     name: 'Asker',
     team: '',
     teamLabel: 'Solo',
+    preferredTeam: null,
+    preferredTeamLabel: null,
     roomCode: null,
     ready: false,
     alive: false,
@@ -426,6 +468,13 @@ wss.on('connection', (ws) => {
       client.vehIdx = -1;
       client.kills = 0;
       client.lastAttackerId = null;
+      if (msg.preferredTeam) {
+        const slot = formatTeamSlot(room.mode, msg.preferredTeam);
+        if (slot) {
+          client.preferredTeam = slot.key;
+          client.preferredTeamLabel = slot.label;
+        }
+      }
       room.clients.set(client.id, client);
       assignTeams(room);
 
@@ -483,7 +532,37 @@ wss.on('connection', (ws) => {
     const room = client.roomCode ? rooms.get(client.roomCode) : null;
     if (!room) return;
 
-    if (msg.type === 'toggle_ready') {
+    if (msg.type === 'select_team' || msg.type === 'set_team') {
+      if (room.phase !== 'lobby') {
+        sendJson(ws, { type: 'error', message: 'Takım seçimi yalnızca lobide yapılabilir.' });
+        return;
+      }
+      const mode = normalizeMode(room.mode);
+      const { teamSize } = getTeamConfig(mode);
+      if (teamSize <= 1) {
+        sendJson(ws, { type: 'error', message: 'Bu modda takım seçimi bulunmuyor.' });
+        return;
+      }
+      const slot = formatTeamSlot(mode, msg.teamSlot ?? msg.slot ?? msg.team);
+      if (!slot) {
+        sendJson(ws, { type: 'error', message: 'Geçersiz takım seçimi.' });
+        return;
+      }
+      let currentMembers = 0;
+      for (const p of room.clients.values()) {
+        if (p.id !== client.id && (p.team === slot.key || p.preferredTeam === slot.key)) {
+          currentMembers++;
+        }
+      }
+      if (currentMembers >= teamSize) {
+        sendJson(ws, { type: 'error', message: `${slot.label} dolu (en fazla ${teamSize} kişi).` });
+        return;
+      }
+      client.preferredTeam = slot.key;
+      client.preferredTeamLabel = slot.label;
+      assignTeams(room);
+      broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
+    } else if (msg.type === 'toggle_ready') {
       client.ready = !client.ready;
       broadcastRoom(room, { type: 'lobby_update', room: serializeRoom(room) });
     } else if (msg.type === 'start_match') {
@@ -491,12 +570,24 @@ wss.on('connection', (ws) => {
         sendJson(ws, { type: 'error', message: 'Maçı yalnızca oda kurucusu başlatabilir.' });
         return;
       }
+      if (msg.mode) {
+        const nextMode = normalizeMode(msg.mode, room.mode);
+        if (nextMode !== room.mode) {
+          room.mode = nextMode;
+          const { teamSize } = getTeamConfig(nextMode);
+          if (teamSize <= 1) {
+            for (const p of room.clients.values()) {
+              p.preferredTeam = null;
+              p.preferredTeamLabel = null;
+            }
+          }
+        }
+      }
       const readyCount = Array.from(room.clients.values()).filter((p) => p.ready).length;
       if (room.clients.size < 2 || readyCount < 2) {
         sendJson(ws, { type: 'error', message: 'En az 2 hazır oyuncu gerekli.' });
         return;
       }
-      if (msg.mode) room.mode = normalizeMode(msg.mode, room.mode);
       room.phase = 'playing';
       const spawns = buildSpawns(room);
       const roomSnapshot = serializeRoom(room);
